@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전화 연결</title>
+<body style="font:18px sans-serif;text-align:center;padding:40px 16px">
+<p id="m">전화 앱을 여는 중…</p>
+<script>
+var n=(new URLSearchParams(location.search).get("n")||"").replace(/\D/g,"");
+if(n.length>=9&&n.length<=11){var u="tel:"+n;document.getElementById("m").innerHTML='<a href="'+u+'" style="font-size:24px">'+n+' 전화 걸기</a>';location.href=u;}
+else document.getElementById("m").textContent="번호가 올바르지 않아요.";
+</script>
+</body>
