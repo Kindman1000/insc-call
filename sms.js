@@ -54,7 +54,7 @@ return best;
 /* 창 */
 var css = document.createElement("style");
 css.textContent = "#smsDlg textarea{min-height:150px;resize:vertical;line-height:1.5}#smsDlg .dbody{display:grid;gap:12px}#smsInfo{font-size:14px}#smsPh{display:flex;gap:6px;flex-wrap:wrap}" +
-".smsno{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border-radius:9px;border:1px dashed var(--line);font-size:13px;color:var(--mute)}.visit .smsno{color:#1d2b4f;border-color:#c9d0de}.visit .acts+.acts{margin-top:6px}";
+".smsno{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border-radius:9px;border:1px dashed var(--line);font-size:13px;color:var(--mute)}.visit .smsno{color:#1d2b4f;border-color:#c9d0de}.visit .acts+.acts{margin-top:6px}.visit .acts>.btn{flex:1 1 0;justify-content:center}";
 document.head.appendChild(css);
 var dlg = document.createElement("dialog");
 dlg.id = "smsDlg";
@@ -134,7 +134,7 @@ else { el = document.createElement("button"); el.className = "btn sm"; el.type =
 a.appendChild(el);
 });
 }
-["#visits", "#sDlgB"].forEach(function (sel) {
+["#sDlgB"].forEach(function (sel) {
 var el = $(sel); if (!el) return;
 addBtns(el);
 new MutationObserver(function () { addBtns(el); }).observe(el, { childList: true, subtree: true });
@@ -145,5 +145,58 @@ if (!b) return;
 var inVisits = !!b.closest("#visits");
 var sd = $("#sDlg"); if (sd && sd.open) sd.close();
 open(b.dataset.sms, inVisits ? I.evDate : ymd(new Date()), inVisits);
+});
+
+/* ── 방문 일정 화면: 다음 일정 매장에 방문연락 한꺼번에 ── */
+function nextWork(from) { var d = pd(from); do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6); return ymd(d); }
+var bc2 = document.createElement("style");
+bc2.textContent = "#smsBDlg{width:min(640px,96vw)}#smsBDlg .dbody{display:grid;gap:12px}#smsBDlg textarea{min-height:130px;resize:vertical;line-height:1.5}.srow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}.srow b{font-size:15px}.srow .acts{margin-top:0}.srow select{width:auto}.srow.done{opacity:.55}.srow .sst{font-size:13px;color:#1a7f37}";
+document.head.appendChild(bc2);
+var bd = document.createElement("dialog");
+bd.id = "smsBDlg";
+bd.innerHTML = '<div class="dhead"><h3 id="sbT">방문연락</h3><button class="btn sm" id="sbClose">닫기</button></div>' +
+'<div class="dbody"><div class="f2"><label class="f">방문일 (다음 일정)<input id="sbDate" type="date"></label><label class="f">방역 월<input id="sbMon" placeholder="예: 1월"></label></div>' +
+'<label class="f">보낼 문구 (모든 매장 같음)<textarea id="sbBody"></textarea></label>' +
+'<p class="mute small" style="margin:0">매장마다 "문자 보내기"를 누르면 문자 앱이 열려요. 번호와 내용을 확인하고 직접 전송을 눌러 주세요.</p>' +
+'<div id="sbList"></div></div>';
+document.body.appendChild(bd);
+var sbAuto = true, sbRows = [];
+$("#sbClose").addEventListener("click", function () { bd.close(); });
+function sbHref(n) { return "sms:" + n + (IOS ? "&" : "?") + "body=" + encodeURIComponent($("#sbBody").value); }
+function sbLinks() { [].forEach.call($("#sbList").querySelectorAll("a[data-sb]"), function (a) { var sel = a.closest(".srow").querySelector("select"); a.href = sbHref(sel ? sel.value : a.dataset.sb); }); }
+function sbFill() { if (sbAuto) { var dt = $("#sbDate").value; $("#sbBody").value = dt ? smsText(dt, $("#sbMon").value.trim() || (pd(dt).getMonth() + 1) + "월") : ""; } sbLinks(); }
+function sbList() {
+var p = (I.people || []).find(function (x) { return x.key === I.person; }), dt = $("#sbDate").value, seen = {};
+sbRows = [];
+if (p && dt) I.dayEvents(p, dt).forEach(function (ev) { I.splitPieces(ev.s).forEach(function (pc) { var id = I.matchPiece(pc), s = id && I.byId[id]; if (s && !seen[id]) { seen[id] = 1; sbRows.push(s); } }); });
+var d = dt ? pd(dt) : null;
+$("#sbT").textContent = (p ? p.name + " · " : "") + (d ? (d.getMonth() + 1) + "월 " + d.getDate() + "일(" + WD[d.getDay()] + ") " : "") + "방문연락 (" + sbRows.length + "곳)";
+var okN = 0;
+$("#sbList").innerHTML = sbRows.map(function (s) {
+var w = why(s), ps = mobiles(s.contact);
+if (w) return '<div class="srow"><b>' + esc(s.name) + '</b><span class="smsno">방문연락 X · ' + esc(w) + '</span></div>';
+okN++;
+var num = ps.length > 1 ? '<select aria-label="' + esc(s.name) + ' 번호">' + ps.map(function (n) { return '<option value="' + n + '">' + esc(fmt(n)) + '</option>'; }).join("") + '</select>' : '<span>' + esc(fmt(ps[0])) + '</span>';
+return '<div class="srow"><b>' + esc(s.name) + '</b><div class="acts">' + num + '<a class="btn org sm" data-sb="' + ps[0] + '">문자 보내기</a></div><div class="sst"></div></div>';
+}).join("") || '<div class="empty">' + (p ? "이 날 매장 정보와 연결된 일정이 없어요. 위에서 날짜를 바꿔 보세요." : "먼저 방문 일정 화면에서 이름을 골라 주세요.") + '</div>';
+sbLinks();
+}
+$("#sbDate").addEventListener("change", function () { var dt = this.value; if (dt) $("#sbMon").value = (pd(dt).getMonth() + 1) + "월"; sbFill(); sbList(); });
+$("#sbMon").addEventListener("input", sbFill);
+$("#sbBody").addEventListener("input", function () { sbAuto = false; sbLinks(); });
+$("#sbList").addEventListener("change", function (e) { if (e.target.tagName === "SELECT") sbLinks(); });
+$("#sbList").addEventListener("click", function (e) {
+var a = e.target.closest("a[data-sb]"); if (!a) return;
+if (!$("#sbBody").value.trim()) { e.preventDefault(); I.toast && I.toast("방문일을 골라 주세요."); return; }
+var r = a.closest(".srow"); r.classList.add("done"); r.querySelector(".sst").textContent = "문자 앱을 열었어요 ✓";
+});
+var sbBtn = document.createElement("button");
+sbBtn.className = "btn org sm"; sbBtn.id = "sbOpen"; sbBtn.type = "button"; sbBtn.textContent = "방문연락";
+var sbBar = $("#v-today .bar"), bO2 = $("#bOpen");
+if (bO2 && bO2.parentNode) bO2.parentNode.insertBefore(sbBtn, bO2.nextSibling); else if (sbBar) sbBar.appendChild(sbBtn);
+sbBtn.addEventListener("click", function () {
+var dt = nextWork(ymd(new Date()));
+sbAuto = true; $("#sbDate").value = dt; $("#sbMon").value = (pd(dt).getMonth() + 1) + "월";
+sbFill(); sbList(); bd.showModal();
 });
 })();
