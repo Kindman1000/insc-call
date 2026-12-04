@@ -315,7 +315,7 @@ function renderVisits(){
     if(e.t)html+=`<p class="mute small" style="margin:6px 0">${esc(e.t)} · ${esc(e.s)}</p>`;
     for(const piece of splitPieces(e.s)){n++;const id=matchPiece(piece),s=id&&byId[id];
       if(!s){html+=`<div class="visit"><div class="no">${n}</div><div><h3>${esc(piece)}<span class="tag g">매장 정보 없음</span></h3><p class="mute small" style="margin:6px 0 0">구글 시트에 이 이름으로 매장을 추가하거나, 해당 매장의 "다른 이름" 칸에 "${esc(piece)}"를 적어 주세요.</p></div></div>`;continue}
-      html+=`<div class="visit"><div class="no">${n}</div><div><h3>${esc(s.name)}</h3>${norm(piece)!==norm(s.name)?`<div class="mute small">일정 표기: ${esc(piece)}</div>`:""}${storeKV(s)}<div class="acts"><button class="btn pri sm" data-doc="${esc(id)}">증명서·명세서</button>${telBtn(s.contact)}${mapBtns(s)}</div></div></div>`}
+      html+=`<div class="visit"><div class="no">${n}</div><div><h3>${esc(s.name)}</h3>${norm(piece)!==norm(s.name)?`<div class="mute small">일정 표기: ${esc(piece)}</div>`:""}${storeKV(s)}<div class="acts" data-sid="${esc(id)}">${telBtn(s.contact)}</div><div class="acts">${mapBtns(s)}</div></div></div>`}
   }
   $("#visits").innerHTML=`<p class="mute small" style="margin:0 0 10px">${esc(p.name)} · 방문 ${n}곳</p>`+html;
 }
