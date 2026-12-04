@@ -42,7 +42,7 @@ var box = $("#rList");
 box.innerHTML = '<div class="mute small">불러오는 중…</div>';
 try {
 var j = await api({ action: "photos", store: rStore.name });
-box.innerHTML = (j.files || []).map(thumb).join("") || '<div class="mute small">아직 올린 사진이 없어요.</div>';
+var g = {}, ord = []; (j.files || []).forEach(function (f) { var k = (f.date || "").slice(0, 7) || "날짜 없음"; if (!g[k]) { g[k] = []; ord.push(k); } g[k].push(f); }); ord.sort().reverse(); box.innerHTML = ord.map(function (k) { var p = k.split("-"); return '<h5 style="grid-column:1/-1;margin:10px 0 0;font-size:15px">' + (p.length === 2 ? p[0] + "년 " + (+p[1]) + "월" : esc(k)) + ' <span class="mute small">' + g[k].length + '장</span></h5>' + g[k].map(thumb).join(""); }).join("") || '<div class="mute small">아직 올린 사진이 없어요.</div>';
 var a = $("#rFolder"); if (j.folder) { a.href = j.folder; a.hidden = false; } else a.hidden = true;
 } catch (e) { box.innerHTML = '<div class="mute small">' + esc(e.msg || "사진 목록을 불러오지 못했어요.") + '</div>'; }
 }
