@@ -9,7 +9,7 @@ var LONG = { 3: 1, 4: 1, 5: 1, 6: 1, 14: 1 };
 
 var css = document.createElement("style");
 css.textContent = ".visit h3{display:flex;align-items:flex-start;gap:8px}.visit h3 .hname{flex:1;min-width:0}.visit h3 .sedit,.dhead .sedit{flex:none;min-height:34px;padding:0 12px;font-size:14px;font-weight:600}" +
-"#eDlg{width:min(640px,96vw)}#eDlg .dbody{display:grid;gap:10px}#eDlg h4{margin:10px 0 0;font-size:15px;color:var(--org)}#eDlg textarea{min-height:64px;resize:vertical;line-height:1.45}#eDlg .chg{outline:2px solid var(--org);outline-offset:1px}#newStore{background:#1f9d55;border-color:#1f9d55;color:#fff}.visit h3 .btn.sedit,.dhead .btn.sedit{background:var(--navy);border-color:var(--navy);color:#fff}";
+"#eDlg{width:min(640px,96vw)}#eDlg .dbody{display:grid;gap:10px}#eDlg h4{margin:10px 0 0;font-size:15px;color:var(--org)}#eDlg textarea{min-height:64px;resize:vertical;line-height:1.45}#eDlg .chg{outline:2px solid var(--org);outline-offset:1px}#newStore{background:#1f9d55;border-color:#1f9d55;color:#fff}.visit h3 .btn.sedit,.dhead .btn.sedit{background:#fff;border-color:#d93025;color:#d93025}";
 document.head.appendChild(css);
 
 var dlg = document.createElement("dialog");
