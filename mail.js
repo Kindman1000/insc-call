@@ -1,10 +1,13 @@
-/* 인스케어 현장용: 소독증명서·거래명세서 PDF를 매장 메일로 바로 보내기 */
+/* 인스케어 현장용: 소독증명서·거래명세서 PDF를 매장 메일로 보내기 (한 곳씩 / 하루치 한꺼번에) */
 (function () {
 var I = window.INSC;
 if (!I) return;
 var $ = function (s) { return document.querySelector(s); };
+var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 var mk = $("#mkPdf");
 if (!mk) return;
+
+/* ── 서류 화면: 한 곳 보내기 ── */
 var acts = mk.parentNode;
 var lab = document.createElement("label");
 lab.className = "f";
@@ -19,11 +22,14 @@ acts.appendChild(btn);
 var ERR = {
 key: "접속 코드가 맞지 않아요.",
 to: "받는 메일 주소를 확인해 주세요. (한 번에 3곳까지)",
-unknown: "구글 시트 '이메일' 칸(W열)에 없는 주소예요. 시트에 먼저 적어 주세요.",
-pdf: "PDF가 너무 커서 보낼 수 없어요.",
-quota: "오늘 보낼 수 있는 메일 수를 다 썼어요. 내일 다시 보내 주세요.",
+unknown: "시트 이메일 칸(W열)에 없는 주소예요.",
+pdf: "PDF가 너무 커요.",
+quota: "오늘 보낼 수 있는 메일 수를 다 썼어요.",
 bad: "요청이 잘못됐어요. 새로고침 후 다시 시도해 주세요."
 };
+var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+function mails(v) { return String(v || "").split(/[,;\s]+/).map(function (t) { return t.trim(); }).filter(Boolean); }
+function okMail(t) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t); }
 
 async function buildPdf(x, ps) {
 await I.pdfLibs();
@@ -47,16 +53,30 @@ return { pdf: pdf, kinds: kinds, nm: nm, ym: ym, fn: ym + " " + kinds + " " + nm
 } finally { st.innerHTML = ""; }
 }
 
+function sender() { var me = I.people.find(function (p) { return p.key === I.person; }); return (me && me.name) || ""; }
+
+async function post(c, to, r, store) {
+var who = sender();
+var body = "안녕하세요, 인스케어입니다.\n\n" + r.nm + " " + r.ym + " " + r.kinds + "를 첨부해 보내드립니다.\n확인 부탁드립니다.\n\n감사합니다.\n" + I.SUPPLIER.name + (who ? " " + who : "");
+var res = await fetch(c.api, {
+method: "POST",
+headers: { "Content-Type": "text/plain;charset=utf-8" },
+body: JSON.stringify({
+key: c.key, to: to.join(","), subject: "[인스케어] " + r.ym + " " + r.kinds + " - " + r.nm,
+body: body, filename: r.fn, pdf: r.pdf.output("datauristring").split(",")[1], store: store, sender: who
+})
+});
+return await res.json().catch(function () { return { error: "bad" }; });
+}
+
 btn.addEventListener("click", async function () {
 var msg = $("#docMsg");
 if (!I.D) { msg.textContent = "먼저 매장을 골라 주세요."; return; }
 if (!I.ONWEB) { msg.textContent = "메일 보내기는 kindman1000.github.io 주소의 현장용 페이지에서만 돼요."; return; }
 var c = I.webCfg();
 if (!c) { msg.textContent = "접속 코드가 설정되지 않았어요."; return; }
-var to = $("#dMail").value.split(/[,;\s]+/).map(function (t) { return t.trim(); }).filter(Boolean);
-if (!to.length || to.some(function (t) { return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t); })) {
-msg.textContent = "받는 메일 주소를 확인해 주세요."; $("#dMail").focus(); return;
-}
+var to = mails($("#dMail").value);
+if (!to.length || !to.every(okMail)) { msg.textContent = "받는 메일 주소를 확인해 주세요."; $("#dMail").focus(); return; }
 var x = I.collect(), ps = I.pages(x);
 if (!ps.length) { msg.textContent = "보낼 서류를 하나 이상 체크해 주세요."; return; }
 btn.disabled = true; msg.textContent = "PDF를 만드는 중이에요…";
@@ -64,24 +84,145 @@ try {
 var r = await buildPdf(x, ps);
 if (!confirm(to.join(", ") + " 로\n「" + r.fn + "」\n파일을 메일로 보낼까요?")) { msg.textContent = "보내기를 취소했어요."; return; }
 msg.textContent = "메일을 보내는 중이에요…";
-var me = I.people.find(function (p) { return p.key === I.person; });
-var who = (me && me.name) || "";
-var body = "안녕하세요, 인스케어입니다.\n\n" + r.nm + " " + r.ym + " " + r.kinds + "를 첨부해 보내드립니다.\n확인 부탁드립니다.\n\n감사합니다.\n" + I.SUPPLIER.name + (who ? " " + who : "");
 var st0 = I.byId[I.D.id];
-var res = await fetch(c.api, {
-method: "POST",
-headers: { "Content-Type": "text/plain;charset=utf-8" },
-body: JSON.stringify({
-key: c.key, to: to.join(","), subject: "[인스케어] " + r.ym + " " + r.kinds + " - " + r.nm,
-body: body, filename: r.fn, pdf: r.pdf.output("datauristring").split(",")[1],
-store: (st0 && st0.name) || r.nm, sender: who
-})
-});
-var j = await res.json().catch(function () { return { error: "bad" }; });
+var j = await post(c, to, r, (st0 && st0.name) || r.nm);
 if (j.ok) { msg.textContent = "보냈어요: " + to.join(", "); if (I.toast) I.toast("메일을 보냈어요"); }
 else msg.textContent = ERR[j.error] || ("메일을 보내지 못했어요. " + (j.message || "다시 시도해 주세요."));
 } catch (e) {
 msg.textContent = "메일을 보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
 } finally { btn.disabled = false; }
 });
+
+/* ── 방문 일정 화면: 하루치 한꺼번에 ── */
+if (!I.startDoc || !I.dayEvents || !I.splitPieces || !I.matchPiece) return;
+var css = document.createElement("style");
+css.textContent = "#bDlg{width:min(720px,96vw)}#bList{display:grid;gap:8px;margin:10px 0}" +
+".brow{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:10px 12px}" +
+".brow input[type=checkbox]{width:22px;height:22px;margin-top:2px}.brow b{display:block}.brow .bm{grid-column:2}.brow .bs{grid-column:2;font-size:13px}" +
+".brow .bs.ok{color:#1a7f37}.brow .bs.bad{color:var(--bad)}.bopts{display:flex;gap:14px;flex-wrap:wrap}.bopts label{display:flex;gap:6px;align-items:center;min-height:40px}.bopts input{width:20px;height:20px}";
+document.head.appendChild(css);
+
+var dlg = document.createElement("dialog");
+dlg.id = "bDlg";
+dlg.innerHTML = '<div class="dhead"><h3 id="bTitle">하루치 서류</h3><button class="btn sm" id="bClose">닫기</button></div>' +
+'<div class="dbody"><p class="mute small" style="margin:0">체크한 매장마다 서류를 만들어요. 거래명세서는 시트에 사업자 정보가 있는 매장만 함께 만들어요. 받는 메일은 시트 이메일 칸(W열)에 적힌 주소로만 보낼 수 있어요.</p>' +
+'<div class="bopts" style="margin-top:8px"><label><input type="checkbox" id="bCert" checked>소독증명서</label><label><input type="checkbox" id="bTrade" checked>거래명세서 (정보 있는 곳만)</label><label><input type="checkbox" id="bAll" checked>전체 선택</label></div>' +
+'<div id="bList"></div><div id="bMsg" class="small"></div>' +
+'<div class="acts"><button class="btn pri" id="bSend">선택한 곳 메일 보내기</button><button class="btn org" id="bSave">선택한 곳 PDF 저장</button></div></div>';
+document.body.appendChild(dlg);
+$("#bClose").addEventListener("click", function () { if (!busy) dlg.close(); });
+dlg.addEventListener("cancel", function (e) { if (busy) e.preventDefault(); });
+
+var open = document.createElement("button");
+open.className = "btn org sm";
+open.id = "bOpen";
+open.textContent = "이 날 서류 한꺼번에";
+var bar = $("#v-today .bar");
+if (bar) bar.appendChild(open);
+
+var rows = [], busy = false;
+
+function dayStores() {
+var p = I.people.find(function (x) { return x.key === I.person; });
+if (!p) return null;
+var seen = {}, out = [];
+I.dayEvents(p, I.evDate).forEach(function (e) {
+I.splitPieces(e.s).forEach(function (piece) {
+var id = I.matchPiece(piece), s = id && I.byId[id];
+if (s && !seen[id]) { seen[id] = 1; out.push(s); }
+});
+});
+return { p: p, list: out };
+}
+
+function render() {
+$("#bList").innerHTML = rows.map(function (r, i) {
+var m = r.s.email;
+return '<div class="brow"><input type="checkbox" data-i="' + i + '"' + (r.on ? " checked" : "") + ' aria-label="' + esc(r.s.name) + ' 선택">' +
+'<div><b>' + esc(r.s.name) + '</b><span class="mute small">' + (r.s.trade.bizName ? "증명서 + 명세서" : "증명서만 (명세서 정보 없음)") + '</span></div>' +
+'<input class="bm" data-m="' + i + '" value="' + esc(m) + '" placeholder="이메일 없음 — 시트 W열에 적어 주세요" inputmode="email" autocomplete="off">' +
+'<div class="bs ' + (r.cls || "") + '" id="bs' + i + '">' + esc(r.st || "") + '</div></div>';
+}).join("") || '<div class="empty">이 날 매장 정보와 연결된 일정이 없어요.</div>';
+}
+
+$("#bList").addEventListener("change", function (e) {
+var t = e.target;
+if (t.dataset.i != null) rows[+t.dataset.i].on = t.checked;
+if (t.dataset.m != null) rows[+t.dataset.m].s = Object.assign({}, rows[+t.dataset.m].s, { email: t.value.trim() });
+});
+$("#bAll").addEventListener("change", function (e) { rows.forEach(function (r) { r.on = e.target.checked; }); render(); });
+
+open.addEventListener("click", function () {
+var d = dayStores();
+if (!d) { if (I.toast) I.toast("먼저 이름을 골라 주세요."); return; }
+rows = d.list.map(function (s) { return { s: s, on: true, st: "", cls: "" }; });
+var dt = I.evDate.split("-");
+$("#bTitle").textContent = d.p.name + " · " + (+dt[1]) + "월 " + (+dt[2]) + "일 서류 (" + rows.length + "곳)";
+$("#bMsg").textContent = ""; $("#bAll").checked = true;
+render();
+dlg.showModal();
+});
+
+function setSt(i, t, cls) { rows[i].st = t; rows[i].cls = cls || ""; var el = $("#bs" + i); if (el) { el.textContent = t; el.className = "bs " + (cls || ""); } }
+
+async function makeFor(r) {
+I.startDoc(r.s.id, I.evDate);
+$("#kCert").checked = $("#bCert").checked;
+$("#kTrade").checked = $("#bTrade").checked && !!r.s.trade.bizName;
+var x = I.collect(), ps = I.pages(x);
+if (!ps.length) throw new Error("none");
+return await buildPdf(x, ps);
+}
+
+async function run(mode) {
+if (busy) return;
+var msg = $("#bMsg");
+if (!$("#bCert").checked && !$("#bTrade").checked) { msg.textContent = "서류 종류를 하나 이상 체크해 주세요."; return; }
+var pick = rows.map(function (r, i) { return i; }).filter(function (i) { return rows[i].on; });
+if (!pick.length) { msg.textContent = "매장을 하나 이상 체크해 주세요."; return; }
+var c = null;
+if (mode === "send") {
+if (!I.ONWEB) { msg.textContent = "메일 보내기는 kindman1000.github.io 주소의 현장용 페이지에서만 돼요."; return; }
+c = I.webCfg();
+if (!c) { msg.textContent = "접속 코드가 설정되지 않았어요."; return; }
+var bad = pick.filter(function (i) { var m = mails(rows[i].s.email); return !m.length || !m.every(okMail); });
+if (bad.length) {
+bad.forEach(function (i) { setSt(i, "받는 메일이 없거나 형식이 틀려요.", "bad"); });
+msg.textContent = "메일 주소가 없는 곳 " + bad.length + "곳은 체크를 빼거나 주소를 넣어 주세요."; return;
+}
+if (!confirm(pick.length + "곳에 서류를 메일로 보낼까요?\n\n" + pick.map(function (i) { return "· " + rows[i].s.name + " → " + mails(rows[i].s.email).join(", "); }).join("\n"))) return;
+}
+busy = true;
+[].forEach.call(dlg.querySelectorAll("button,input"), function (b) { b.disabled = true; });
+var ok = 0, fail = 0;
+for (var k = 0; k < pick.length; k++) {
+var i = pick[k], r = rows[i];
+msg.textContent = (k + 1) + " / " + pick.length + " 처리 중…";
+try {
+setSt(i, "PDF 만드는 중…");
+var out = await makeFor(r);
+if (mode === "send") {
+setSt(i, "보내는 중…");
+var j = await post(c, mails(r.s.email), out, r.s.name);
+if (j.ok) { ok++; setSt(i, "보냈어요 ✓ " + out.fn, "ok"); r.on = false; }
+else { fail++; setSt(i, ERR[j.error] || ("실패: " + (j.message || "다시 시도해 주세요.")), "bad"); if (j.error === "quota" || j.error === "key") break; }
+} else {
+await I.saveBlob(out.fn, out.pdf.output("blob"));
+ok++; setSt(i, "저장했어요 ✓ " + out.fn, "ok");
+await sleep(400);
+}
+} catch (e) {
+fail++;
+var cd = e && e.code;
+setSt(i, cd === "declined" ? "저장을 취소했어요." : "만들지 못했어요. 다시 시도해 주세요.", "bad");
+}
+}
+busy = false;
+[].forEach.call(dlg.querySelectorAll("button,input"), function (b) { b.disabled = false; });
+[].forEach.call(dlg.querySelectorAll("#bList input[type=checkbox]"), function (b) { b.checked = rows[+b.dataset.i].on; });
+msg.textContent = "끝났어요: 성공 " + ok + "곳" + (fail ? ", 실패 " + fail + "곳 (빨간 글씨 확인)" : "") + ".";
+if (I.toast && ok) I.toast(mode === "send" ? ok + "곳에 메일을 보냈어요" : ok + "곳 PDF를 저장했어요");
+}
+$("#bSend").addEventListener("click", function () { run("send"); });
+$("#bSave").addEventListener("click", function () { run("save"); });
 })();
