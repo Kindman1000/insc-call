@@ -415,7 +415,7 @@ const pvRO=new ResizeObserver(fitPv);pvRO.observe($("#pv"));
 $("#kCert").addEventListener("change",preview);$("#kTrade").addEventListener("change",preview);
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
 let libs=null;const pdfLibs=()=>libs||(libs=Promise.all([loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")]));
-window.INSC={get D(){return D},collect,pages,get byId(){return byId},get people(){return people},get person(){return person},webCfg,ONWEB,pdfLibs,pad,SUPPLIER,toast};const noSave="이 화면에서는 파일 저장이 막혀 있어요. Claude 앱이나 claude.ai에 로그인한 상태로 열면 저장할 수 있어요.";
+window.INSC={get D(){return D},collect,pages,get byId(){return byId},get people(){return people},get person(){return person},webCfg,ONWEB,pdfLibs,pad,SUPPLIER,toast,saveBlob,startDoc,matchPiece,splitPieces,dayEvents,get evDate(){return evDate}};const noSave="이 화면에서는 파일 저장이 막혀 있어요. Claude 앱이나 claude.ai에 로그인한 상태로 열면 저장할 수 있어요.";
 $("#mkPdf").addEventListener("click",async()=>{
   if(!D){$("#docMsg").textContent="먼저 매장을 골라 주세요.";return}
   const x=collect(),ps=pages(x);if(!ps.length)return;
