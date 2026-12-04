@@ -263,7 +263,7 @@ function parseStores(rows){
   const out=[];for(const r of (rows||[]).slice(1)){const g=i=>String(r[i]??"").trim();if(!g(1))continue;
     out.push({id:g(0)||("r"+out.length),name:g(1),alias:g(2),contact:g(3),time:g(4),equip:g(5),notes:g(6),
       cert:{official:g(7),code:g(8),area:g(9),address:g(10),mgrTitle:g(11),mgrName:g(12),kind:g(13),chems:g(14).split("\n").map(l=>l.split("/")).filter(p=>p[0].trim()).map(p=>({name:p[0].trim(),qty:(p.slice(1).join("/")||"").trim()}))},
-      trade:{bizName:g(15),bizNo:g(16),bizType:g(17),bizItem:g(18),bizAddr:g(19),item:g(20),...priceQty(g(21))}})}
+      trade:{bizName:g(15),bizNo:g(16),bizType:g(17),bizItem:g(18),bizAddr:g(19),item:g(20),...priceQty(g(21))},email:g(22)})}
   return out.sort((a,b)=>a.name.localeCompare(b.name,"ko"));
 }
 function buildKeys(){keys=[];for(const s of stores){const names=[s.name,...s.alias.split(","),s.cert.official];for(const n of names){if(!n)continue;for(const k of new Set([norm(n),norm(String(n).replace(/\(.*?\)/g,""))]))if(k.length>=2)keys.push([k,s.id])}}keys.sort((a,b)=>b[0].length-a[0].length)}
@@ -341,7 +341,7 @@ function startDoc(id,date){
   $("#dStore").value=s.name;$("#dDate").value=date;$("#dPeriod").value=d.getFullYear()+"년 "+(d.getMonth()+1)+"월";
   const v=(sel,val)=>{$(sel).value=val??""};
   v("#cOfficial",c.official||s.name);v("#cCode",c.code);v("#cArea",c.area);v("#cKind",c.kind||"방충, 방서, 방균");v("#cAddr",c.address);v("#cTitle",c.mgrTitle||"대 표");v("#cMgr",c.mgrName);
-  v("#tName",t.bizName||c.official||s.name);v("#tNo",t.bizNo);v("#tType",t.bizType);v("#tItem",t.bizItem);v("#tAddr",t.bizAddr||c.address);v("#tSeq","1");v("#tTax","free");v("#tMemo","");
+  v("#tName",t.bizName||c.official||s.name);v("#tNo",t.bizNo);v("#tType",t.bizType);v("#tItem",t.bizItem);v("#tAddr",t.bizAddr||c.address);v("#tSeq","1");v("#tTax","free");v("#tMemo","");if($("#dMail"))$("#dMail").value=s.email||"";
   chemRows((c.chems.length?c.chems:DEF_CHEMS).map(x=>({...x})));
   itemRows([{name:t.item||"일반방제",day:d.getDate()+"일",qty:t.qty||1,price:t.price||""}]);
   applyVisits(id,d);
@@ -415,7 +415,7 @@ const pvRO=new ResizeObserver(fitPv);pvRO.observe($("#pv"));
 $("#kCert").addEventListener("change",preview);$("#kTrade").addEventListener("change",preview);
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
 let libs=null;const pdfLibs=()=>libs||(libs=Promise.all([loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")]));
-const noSave="이 화면에서는 파일 저장이 막혀 있어요. Claude 앱이나 claude.ai에 로그인한 상태로 열면 저장할 수 있어요.";
+window.INSC={get D(){return D},collect,pages,get byId(){return byId},get people(){return people},get person(){return person},webCfg,ONWEB,pdfLibs,pad,SUPPLIER,toast};const noSave="이 화면에서는 파일 저장이 막혀 있어요. Claude 앱이나 claude.ai에 로그인한 상태로 열면 저장할 수 있어요.";
 $("#mkPdf").addEventListener("click",async()=>{
   if(!D){$("#docMsg").textContent="먼저 매장을 골라 주세요.";return}
   const x=collect(),ps=pages(x);if(!ps.length)return;
@@ -531,6 +531,6 @@ async function loadWeb(){
 })();
 }
 </script>
-<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+<script src="mail.js"></script> <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
