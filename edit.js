@@ -9,7 +9,7 @@ var LONG = { 3: 1, 4: 1, 5: 1, 6: 1, 14: 1 };
 
 var css = document.createElement("style");
 css.textContent = ".visit h3{display:flex;align-items:flex-start;gap:8px}.visit h3 .hname{flex:1;min-width:0}.visit h3 .sedit,.dhead .sedit{flex:none;min-height:34px;padding:0 12px;font-size:14px;font-weight:600}" +
-"#eDlg{width:min(640px,96vw)}#eDlg .dbody{display:grid;gap:10px}#eDlg h4{margin:10px 0 0;font-size:15px;color:var(--org)}#eDlg textarea{min-height:64px;resize:vertical;line-height:1.45}#eDlg .chg{outline:2px solid var(--org);outline-offset:1px}#newStore{background:#1f9d55;border-color:#1f9d55;color:#fff}.visit h3 .btn.sedit,.dhead .btn.sedit{background:#fff;border-color:#d93025;color:#d93025}";
+"#eDlg{width:min(640px,96vw)}#eDlg .dbody{display:grid;gap:10px}#eDlg h4{margin:10px 0 0;font-size:15px;color:var(--org)}#eDlg textarea{min-height:64px;resize:vertical;line-height:1.45}#eDlg .chg{outline:2px solid var(--org);outline-offset:1px}#newStore,.visit .btn.fixadd{background:#1f9d55;border-color:#1f9d55;color:#fff}.visit .btn.fixlink{background:#fff;border-color:#1d2b4f;color:#1d2b4f}#lDlg .lbox{display:grid;gap:6px;max-height:55vh;overflow:auto;margin-top:10px}#lDlg .lbox button{text-align:left;justify-content:flex-start;white-space:normal;min-height:44px}#lDlg .lbox small{display:block;color:var(--mute);font-weight:400}.visit h3 .btn.sedit,.dhead .btn.sedit{background:#fff;border-color:#d93025;color:#d93025}";
 document.head.appendChild(css);
 
 var dlg = document.createElement("dialog");
@@ -33,7 +33,7 @@ $("#eClose").addEventListener("click", close);
 $("#eCancel").addEventListener("click", close);
 dlg.addEventListener("cancel", function (e) { if (busy) e.preventDefault(); });
 
-function open(id) {
+function open(id, pre) {
 var s = id ? I.byId[id] : null;
 if (id && !s) return;
 var all = rows(), row = s ? rawRow(s) : [];
@@ -45,11 +45,11 @@ $("#eNote").textContent = s ? "고친 칸은 주황 테두리로 표시돼요. �
 $("#eForm").innerHTML = GROUPS.map(function (g) {
 var h = '<h4>' + g[0] + '</h4>';
 for (var i = g[1]; i <= g[2]; i++) {
-var label = String(head[i] || ("칸 " + (i + 1))).trim(), v = String(row[i] == null ? "" : row[i]);
+var label = String(head[i] || ("칸 " + (i + 1))).trim(), v = String(pre && pre[i] != null ? pre[i] : row[i] == null ? "" : row[i]), pc = pre && pre[i] != null ? ' class="chg"' : "";
 var long = LONG[i] || /\n/.test(v) || v.length > 40;
 h += '<label class="f">' + esc(label) + (i === 1 ? (s ? ' <span class="mute small">(바꾸면 캘린더 일정과 이름이 안 맞을 수 있어요)</span>' : ' <span class="mute small">(꼭 넣어 주세요)</span>') : "") +
-(long ? '<textarea data-i="' + i + '" rows="' + Math.min(6, Math.max(2, v.split("\n").length)) + '">' + esc(v) + '</textarea>'
-: '<input data-i="' + i + '" value="' + esc(v) + '">') + '</label>';
+(long ? '<textarea' + pc + ' data-i="' + i + '" rows="' + Math.min(6, Math.max(2, v.split("\n").length)) + '">' + esc(v) + '</textarea>'
+: '<input' + pc + ' data-i="' + i + '" value="' + esc(v) + '">') + '</label>';
 }
 return h;
 }).join("");
@@ -99,6 +99,16 @@ msg.style.color = "var(--bad)"; msg.textContent = (er && er.msg) || "인터넷 �
 function mk(id) { var b = document.createElement("button"); b.type = "button"; b.className = "btn sm sedit"; b.dataset.edit = id; b.textContent = "수정"; return b; }
 function deco() {
 [].forEach.call(document.querySelectorAll("#visits .visit"), function (v) {
+var tg = v.querySelector("h3 .tag.g");
+if (tg && !v.querySelector(".fixacts")) {
+var piece = ""; [].forEach.call(tg.parentNode.childNodes, function (n) { if (n.nodeType === 3) piece += n.textContent; }); piece = piece.trim();
+var hp = v.querySelector("p.mute"); if (hp) hp.textContent = "아래 버튼으로 바로 해결할 수 있어요. 처음 보는 매장이면 '새 매장으로 추가', 이미 있는 매장인데 일정에 다르게 적혔으면 '기존 매장에 연결'을 눌러 주세요.";
+var fa = document.createElement("div"); fa.className = "acts fixacts";
+var b1 = document.createElement("button"); b1.type = "button"; b1.className = "btn sm fixadd"; b1.textContent = "새 매장으로 추가"; b1.dataset.fixadd = piece;
+var b2 = document.createElement("button"); b2.type = "button"; b2.className = "btn sm fixlink"; b2.textContent = "기존 매장에 연결"; b2.dataset.fixlink = piece;
+fa.appendChild(b1); fa.appendChild(b2); (hp ? hp.parentNode : v).appendChild(fa);
+return;
+}
 var h = v.querySelector("h3"), a = v.querySelector(".acts[data-sid]");
 if (!h || !a || h.querySelector(".sedit")) return;
 var nm = document.createElement("span"); nm.className = "hname";
@@ -114,6 +124,55 @@ var sbtn = mk(""); sh.insertBefore(sbtn, $("#sClose"));
 var sync = function () { var d = sb.querySelector("[data-doc]"); sbtn.dataset.edit = d ? d.dataset.doc : ""; sbtn.hidden = !d; };
 sync(); new MutationObserver(sync).observe(sb, { childList: true });
 }
+/* 매장 정보 없음 카드: 기존 매장에 연결 (그 매장의 '다른 이름' 칸에 일정 표기를 덧붙임) */
+var ldlg = document.createElement("dialog"); ldlg.id = "lDlg";
+ldlg.innerHTML = '<div class="dhead"><h3 id="lT">기존 매장에 연결</h3><button class="btn sm" id="lClose" type="button">닫기</button></div>' +
+'<div class="dbody"><p class="mute small" style="margin:0" id="lNote"></p><input type="search" id="lQ" placeholder="매장명, 다른 이름으로 검색" style="margin-top:10px"><div class="lbox" id="lList"></div><div id="lMsg" class="small" style="margin-top:8px"></div></div>';
+document.body.appendChild(ldlg);
+var lPiece = "", lBusy = false;
+$("#lClose").addEventListener("click", function () { if (!lBusy) ldlg.close(); });
+ldlg.addEventListener("cancel", function (e) { if (lBusy) e.preventDefault(); });
+function lRender() {
+var r = rows(); if (!r) return;
+var q = $("#lQ").value.replace(/\s+/g, "").toLowerCase(), out = [];
+r.slice(1).forEach(function (x) {
+var nm = String(x[1] || "").trim(); if (!nm) return;
+var al = String(x[2] || "").trim();
+if (q && (nm + al).replace(/\s+/g, "").toLowerCase().indexOf(q) < 0) return;
+out.push('<button type="button" class="btn" data-lid="' + esc(String(x[0] || "").trim()) + '" data-lname="' + esc(nm) + '">' + esc(nm) + (al ? '<small>다른 이름: ' + esc(al) + '</small>' : "") + '</button>');
+});
+$("#lList").innerHTML = out.length ? out.slice(0, 60).join("") + (out.length > 60 ? '<p class="mute small">검색어를 더 넣어 좁혀 주세요 (' + out.length + '곳)</p>' : "") : '<p class="mute small">맞는 매장이 없어요.</p>';
+}
+$("#lQ").addEventListener("input", lRender);
+function openLink(piece) {
+if (!rows()) { I.toast && I.toast("매장 정보를 아직 못 불러왔어요. 새로고침한 뒤 다시 눌러 주세요."); return; }
+lPiece = piece; $("#lT").textContent = "'" + piece + "' → 기존 매장에 연결";
+$("#lNote").textContent = "고른 매장의 '다른 이름' 칸에 '" + piece + "'를 덧붙여요. 다음부터 일정에 이렇게 적혀도 그 매장으로 나와요.";
+$("#lMsg").textContent = ""; $("#lQ").value = piece.replace(/\(.*?\)/g, "").slice(0, 2); lRender(); ldlg.showModal();
+}
+$("#lList").addEventListener("click", async function (e) {
+var b = e.target.closest && e.target.closest("[data-lname]"); if (!b || lBusy) return;
+var r = rows(), id = b.dataset.lid, nm = b.dataset.lname;
+var row = r && r.slice(1).find(function (x) { return (id && String(x[0] || "").trim() === id) || String(x[1] || "").trim() === nm; });
+if (!row) return;
+var old = String(row[2] == null ? "" : row[2]), nv = old.trim() ? old.replace(/[\s,]+$/, "") + ", " + lPiece : lPiece;
+if (!confirm("'" + nm + "'의 다른 이름에 '" + lPiece + "'를 추가할까요?")) return;
+var c = I.webCfg && I.webCfg(), msg = $("#lMsg");
+if (!I.ONWEB || !c) { msg.style.color = "var(--bad)"; msg.textContent = "kindman1000.github.io 주소의 현장용 페이지에서 접속 코드를 넣은 뒤에 돼요."; return; }
+lBusy = true; msg.style.color = ""; msg.textContent = "저장하는 중…";
+try {
+var res = await fetch(c.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: c.key, action: "store", id: String(row[0] || "").trim(), name: nm, changes: { 2: { old: old, val: nv } }, sender: sender() }) });
+var j = await res.json().catch(function () { return { error: "bad" }; });
+if (j.error === "key") throw { msg: "접속 코드가 맞지 않아요." };
+if (j.error === "conflict") throw { msg: "그 사이에 다른 사람이 이 매장을 고쳤어요. 새로고침한 뒤 다시 해 주세요." };
+if (!j.ok) throw { msg: j.message || "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
+lBusy = false; ldlg.close(); I.toast && I.toast("'" + nm + "'에 연결했어요"); if (I.refresh) I.refresh();
+} catch (er) { lBusy = false; msg.style.color = "var(--bad)"; msg.textContent = (er && er.msg) || "인터넷 연결을 확인하고 다시 시도해 주세요."; }
+});
+document.addEventListener("click", function (e) {
+var t = e.target.closest && e.target.closest("[data-fixadd],[data-fixlink]"); if (!t) return;
+if (t.dataset.fixadd != null) open("", { 1: t.dataset.fixadd }); else openLink(t.dataset.fixlink);
+});
 /* 새 매장 버튼: 방문 일정 화면 '방문연락' 오른쪽 */
 var nb = document.createElement("button");
 nb.type = "button"; nb.className = "btn sm"; nb.id = "newStore"; nb.textContent = "새 매장";
