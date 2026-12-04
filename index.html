@@ -122,7 +122,7 @@ legend{font-weight:700;color:var(--ink);padding:0 6px}
   <div class="bar"><h2>매장 <span class="mute small" id="sCount"></span></h2>
     <input type="search" id="sSearch" placeholder="매장명, 연락처, 메모 검색" style="max-width:320px">
     <a class="btn pri sm" id="sheetLink" target="_blank" rel="noopener">구글 시트에서 수정</a></div>
-  <p class="mute small" style="margin:-6px 0 12px">매장 정보 추가·수정은 구글 시트에서 해 주세요. 저장하면 잠시 뒤 이 화면에 반영돼요.</p>
+  <p class="mute small" style="margin:-6px 0 12px">매장을 열어 오른쪽 위 '수정'을 누르면 여기서 바로 고칠 수 있어요. 새 매장 추가는 구글 시트에서 해 주세요.</p>
   <div class="slist" id="sList"></div>
   <div style="text-align:center;margin-top:14px"><button class="btn sm" id="sMore" hidden>더 보기</button></div>
 </section>
@@ -415,7 +415,7 @@ const pvRO=new ResizeObserver(fitPv);pvRO.observe($("#pv"));
 $("#kCert").addEventListener("change",preview);$("#kTrade").addEventListener("change",preview);
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
 let libs=null;const pdfLibs=()=>libs||(libs=Promise.all([loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")]));
-window.INSC={get D(){return D},collect,pages,get byId(){return byId},get people(){return people},get person(){return person},webCfg,ONWEB,pdfLibs,pad,SUPPLIER,toast,saveBlob,startDoc,matchPiece,splitPieces,dayEvents,get evDate(){return evDate}};const noSave="이 화면에서는 파일 저장이 막혀 있어요. Claude 앱이나 claude.ai에 로그인한 상태로 열면 저장할 수 있어요.";
+window.INSC={get D(){return D},collect,pages,get byId(){return byId},get people(){return people},get person(){return person},webCfg,ONWEB,pdfLibs,pad,SUPPLIER,toast,saveBlob,startDoc,matchPiece,splitPieces,dayEvents,get evDate(){return evDate},refresh:()=>loadWeb(1)};const noSave="이 화면에서는 파일 저장이 막혀 있어요. Claude 앱이나 claude.ai에 로그인한 상태로 열면 저장할 수 있어요.";
 $("#mkPdf").addEventListener("click",async()=>{
   if(!D){$("#docMsg").textContent="먼저 매장을 골라 주세요.";return}
   const x=collect(),ps=pages(x);if(!ps.length)return;
@@ -510,11 +510,11 @@ function showSetup(msg){
   $("#visits").innerHTML="";
 }
 addEventListener("hashchange",()=>{if(ONWEB&&/(^#|&)k=/.test(location.hash))location.reload()});
-async function loadWeb(){
+async function loadWeb(fresh){
   const c=webCfg();if(!c){showSetup();return}
   const cached=LS.get("cache",null);if(cached&&cached.stores){if(cached.img)Object.assign(IMG,cached.img);applyData(cached.stores,cached.schedule)}
   try{
-    const r=await fetch(c.api+(c.api.includes("?")?"&":"?")+"key="+encodeURIComponent(c.key));const j=await r.json();
+    const r=await fetch(c.api+(c.api.includes("?")?"&":"?")+"key="+encodeURIComponent(c.key)+(fresh?"&fresh=1":""));const j=await r.json();
     if(j.error==="key"){showSetup("접속 코드가 맞지 않아요.");return}
     if(!j.stores)throw new Error("bad");
     if(j.img)Object.assign(IMG,j.img);applyData(j.stores,j.schedule);try{localStorage.setItem("insc_cache",JSON.stringify(j))}catch{}
@@ -531,6 +531,6 @@ async function loadWeb(){
 })();
 }
 </script>
-<script src="mail.js"></script><script src="photo.js"></script><script src="sms.js"></script> <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+<script src="mail.js"></script><script src="photo.js"></script><script src="sms.js"></script><script src="edit.js"></script> <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
