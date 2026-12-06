@@ -102,9 +102,9 @@ legend{font-weight:700;color:var(--ink);padding:0 6px}
   <div class="hrow"><div class="logo"><img id="logoImg" alt="In's Care"></div><h1>IPM팀용</h1><div class="upd" id="upd"></div></div>
   <nav role="tablist" id="tabs">
     <button role="tab" data-v="today" aria-selected="true">방문 일정</button>
-    <button role="tab" data-v="stores" aria-selected="false">매장</button>
+    <button role="tab" data-v="car" aria-selected="false">차량일지</button><button role="tab" data-v="stores" aria-selected="false">매장</button>
     <button role="tab" data-v="docs" aria-selected="false">증명서·명세서</button>
-    <button role="tab" data-v="car" aria-selected="false">차량일지</button>
+    
   </nav>
 </header>
 <main>
@@ -531,6 +531,6 @@ async function loadWeb(fresh){
 })();
 }
 </script>
-<script src="mail.js"></script><script src="photo.js"></script><script src="sms.js"></script><script src="edit.js"></script> <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+<script src="mail.js"></script><script src="photo.js"></script><script src="sms.js"></script><script src="edit.js"></script><script src="swipe.js"></script> <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
