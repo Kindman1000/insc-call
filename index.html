@@ -161,13 +161,13 @@ legend{font-weight:700;color:var(--ink);padding:0 6px}
 
 <section class="view" id="v-car" hidden>
   <div class="bar"><h2>차량일지</h2><input type="month" id="cMonth" style="width:auto"><button class="btn sm" id="cFill">일정으로 이 달 채우기</button><button class="btn org sm" id="cXlsx">엑셀 내려받기</button></div>
-  <div class="note">월말에 한 번에 작성해요. "일정으로 이 달 채우기"를 누르면 위에서 고른 사람의 방문 일정으로 날짜마다 "첫 매장 외 N곳" 한 줄이 생겨요. 날짜별 km만 넣으면 돼요. 차량일지는 지금 쓰는 이 기기의 브라우저에만 저장돼요.</div>
+  <div class="note">월말에 한 번에 작성해요. "일정으로 이 달 채우기"를 누르면 위에서 고른 사람의 방문 일정으로 날짜마다 "첫 매장 외 N곳" 한 줄이 생겨요. 날짜별로 퇴근할 때 계기판 숫자를 넣으면 그날 주행km가 자동으로 나와요(첫날은 기초km와 비교). 차량일지는 지금 쓰는 이 기기의 브라우저에만 저장돼요.</div>
   <div class="card" style="display:grid;gap:10px;margin-bottom:12px">
     <div class="f4"><label class="f">성명<input id="pName"></label><label class="f">부서<input id="pDept"></label><label class="f">차종<input id="pModel"></label><label class="f">차량번호<input id="pPlate"></label></div>
-    <div class="f2" style="grid-template-columns:minmax(0,3fr) minmax(0,1fr)"><label class="f">자택 주소 (출발지)<input id="pHome"></label><label class="f">이 달 기초km<input id="vBase" inputmode="numeric"></label></div>
+    <div class="f2" style="grid-template-columns:minmax(0,3fr) minmax(0,1fr)"><label class="f">자택 주소 (출발지)<input id="pHome"></label><label class="f">이 달 기초km (월초 계기판)<input id="vBase" inputmode="numeric"></label></div>
   </div>
   <div class="sum"><span>이 달 주행 <b id="cTotal">0</b> km</span><span class="mute" id="cDays"></span><span class="mute" id="cEnd"></span></div>
-  <div class="scroll"><table class="ctable"><thead><tr><th>일</th><th>구분</th><th>출발</th><th>도착지명</th><th>주행km</th><th>비고</th><th></th></tr></thead><tbody id="cRows"></tbody></table></div>
+  <div class="scroll"><table class="ctable"><thead><tr><th>일</th><th>구분</th><th>출발</th><th>도착지명</th><th>계기판</th><th>주행km</th><th>비고</th><th></th></tr></thead><tbody id="cRows"></tbody></table></div>
   <div class="acts"><button class="btn sm" id="cAddRow">+ 한 줄 추가</button><span id="cMsg" class="small mute"></span></div>
 </section>
 </main>
@@ -439,20 +439,20 @@ function md(m){if(!car.months[m])car.months[m]={base:"",rows:[]};return car.mont
 const saveCar=()=>{LS.set("car",car);$("#cMsg").textContent="이 기기에 저장됨"},saveProf=()=>LS.set("profile",prof);
 for(const [id,k] of [["#pName","name"],["#pDept","dept"],["#pModel","model"],["#pPlate","plate"],["#pHome","home"]])$(id).addEventListener("input",e=>{prof[k]=e.target.value.trim();saveProf()});
 function renderCar(){
-  const m=$("#cMonth").value;curMonth=m;const M=md(m);
+  const m=$("#cMonth").value;curMonth=m;const M=md(m);if(!M.base){const [yy,mm]=m.split("-").map(Number),P=car.months[mm===1?(yy-1)+"-12":yy+"-"+pad(mm-1)],o=P&&P.rows.filter(r=>r.odo).sort((a,b)=>a.day-b.day).pop();if(o)M.base=o.odo}carOdo();
   $("#pName").value=prof.name||"";$("#pDept").value=prof.dept||"";$("#pModel").value=prof.model||"";$("#pPlate").value=prof.plate||"";$("#pHome").value=prof.home||"";$("#vBase").value=M.base??"";
   M.rows.sort((a,b)=>a.day-b.day);
   $("#cRows").innerHTML=M.rows.map((r,i)=>`<tr data-i="${i}"><td><input class="cday" value="${esc(r.day)}" inputmode="numeric" style="width:52px" aria-label="일"></td>
    <td><select class="cpur" aria-label="구분">${PURPOSE.map(p=>`<option${p===r.purpose?" selected":""}>${p}</option>`).join("")}</select></td>
    <td><input class="cfrom" value="${esc(r.from)}" style="width:80px" aria-label="출발"></td><td><input class="cto" value="${esc(r.toName)}" style="min-width:200px" aria-label="도착지명"></td>
-   <td><input class="km" value="${esc(r.km)}" inputmode="numeric" aria-label="주행km"></td><td><input class="cnote" value="${esc(r.note)}" style="min-width:90px" aria-label="비고"></td><td><button class="x" aria-label="삭제">×</button></td></tr>`).join("")||`<tr><td colspan="7" class="mute" style="padding:18px;text-align:center">아직 기록이 없어요. "일정으로 이 달 채우기"를 눌러 보세요.</td></tr>`;
+   <td><input class="codo" value="${esc(r.odo||"")}" inputmode="numeric" style="width:96px" placeholder="퇴근 때" aria-label="계기판"></td><td><input class="km" value="${esc(r.km)}" inputmode="numeric" aria-label="주행km"></td><td><input class="cnote" value="${esc(r.note)}" style="min-width:90px" aria-label="비고"></td><td><button class="x" aria-label="삭제">×</button></td></tr>`).join("")||`<tr><td colspan="8" class="mute" style="padding:18px;text-align:center">아직 기록이 없어요. "일정으로 이 달 채우기"를 눌러 보세요.</td></tr>`;
   carSum();
 }
-function carSum(){const M=md(curMonth),t=M.rows.reduce((a,r)=>a+(Number(r.km)||0),0),b=Number(M.base)||0;$("#cTotal").textContent=won(t);$("#cDays").textContent=M.rows.length+"일 운행";$("#cEnd").textContent=b?"월말 누적 "+won(b+t)+" km (다음 달 기초km)":""}
+function carOdo(){const M=md(curMonth);let prev=M.base!==""&&M.base!=null?Number(M.base):null;for(const r of [...M.rows].filter(r=>r.day).sort((a,b)=>a.day-b.day)){const o=Number(r.odo);if(r.odo&&o){if(prev!=null&&o>=prev)r.km=String(o-prev);prev=o}else if(prev!=null&&r.km!=="")prev+=Number(r.km)||0}for(const tr of $$("#cRows tr[data-i]")){const r=M.rows[tr.dataset.i],k=tr.querySelector(".km");if(r&&k&&document.activeElement!==k)k.value=r.km??""}}function carSum(){const M=md(curMonth),t=M.rows.reduce((a,r)=>a+(Number(r.km)||0),0),b=Number(M.base)||0;$("#cTotal").textContent=won(t);$("#cDays").textContent=M.rows.length+"일 운행";$("#cEnd").textContent=b?"월말 누적 "+won(b+t)+" km (다음 달 기초km)":""}
 $("#cMonth").addEventListener("change",renderCar);
-$("#vBase").addEventListener("input",e=>{md(curMonth).base=e.target.value.replace(/\D/g,"");carSum();saveCar()});
+$("#vBase").addEventListener("input",e=>{md(curMonth).base=e.target.value.replace(/\D/g,"");carOdo();carSum();saveCar()});
 $("#cRows").addEventListener("input",e=>{const tr=e.target.closest("tr");if(!tr||tr.dataset.i===undefined)return;const r=md(curMonth).rows[tr.dataset.i],c=e.target.classList;
-  if(c.contains("cday"))r.day=Number(e.target.value.replace(/\D/g,""))||"";else if(c.contains("cpur"))r.purpose=e.target.value;else if(c.contains("cfrom"))r.from=e.target.value;else if(c.contains("cto"))r.toName=e.target.value;else if(c.contains("km"))r.km=e.target.value.replace(/[^\d.]/g,"");else if(c.contains("cnote"))r.note=e.target.value;carSum();saveCar()});
+  if(c.contains("cday"))r.day=Number(e.target.value.replace(/\D/g,""))||"";else if(c.contains("cpur"))r.purpose=e.target.value;else if(c.contains("cfrom"))r.from=e.target.value;else if(c.contains("cto"))r.toName=e.target.value;else if(c.contains("codo")){r.odo=e.target.value.replace(/\D/g,"");carOdo()}else if(c.contains("km"))r.km=e.target.value.replace(/[^\d.]/g,"");else if(c.contains("cnote"))r.note=e.target.value;carSum();saveCar()});
 $("#cRows").addEventListener("change",e=>{if(e.target.classList.contains("cpur")){md(curMonth).rows[e.target.closest("tr").dataset.i].purpose=e.target.value;saveCar()}});
 $("#cRows").addEventListener("click",e=>{if(!e.target.classList.contains("x"))return;md(curMonth).rows.splice(Number(e.target.closest("tr").dataset.i),1);renderCar();saveCar()});
 $("#cAddRow").addEventListener("click",()=>{md(curMonth).rows.push({day:"",purpose:"3.업무용",from:"자택",toName:"",km:"",note:""});renderCar();saveCar()});
