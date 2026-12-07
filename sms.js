@@ -12,7 +12,7 @@ function pd(s) { var a = String(s).split("-").map(Number); return new Date(a[0],
 /* 문자 문구 */
 function smsText(date, month) {
 var d = pd(date);
-return "[인스케어 방문 연락 서비스]\n\n" +
+return "[인스케어 방역 일정 안내]\n\n" +
 "안녕하십니까, 인스케어 담당자 입니다\n" +
 d.getDate() + "일(" + WD[d.getDay()] + ")에 " + month + " 방역 방문 드리고자 합니다\n\n" +
 "감사합니다";
