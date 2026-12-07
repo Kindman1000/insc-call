@@ -16,8 +16,8 @@ document.head.appendChild(rcss);
 var rDlg = document.createElement("dialog");
 rDlg.id = "rDlg";
 rDlg.innerHTML = '<div class="dhead"><h3 id="rTitle">서비스리포트</h3><button class="btn sm" id="rClose">닫기</button></div>' +
-'<div class="dbody"><div class="f2"><label class="f">작업일<input type="date" id="rDate"></label><label class="f">사진 고르기 (여러 장 가능)<input type="file" id="rFile" accept="image/*" multiple></label></div>' +
-'<div id="rPrev" class="rgrid"></div><div class="acts"><button class="btn pri" id="rUp">사진 올리기</button><a class="btn sm" id="rFolder" target="_blank" rel="noopener" hidden>드라이브 폴더 열기</a></div>' +
+'<div class="dbody"><div class="f2"><label class="f">작업일<input type="date" id="rDate"></label><label class="f">앨범에서 고르기 (여러 장 가능)<input type="file" id="rFile" accept="image/*" multiple></label><input type="file" id="rCam" accept="image/*" capture="environment" hidden></div>' +
+'<div id="rPrev" class="rgrid"></div><div class="acts"><button class="btn org" id="rShot" type="button">📷 촬영</button><button class="btn pri" id="rUp">사진 올리기</button><a class="btn sm" id="rFolder" target="_blank" rel="noopener" hidden>드라이브 폴더 열기</a></div>' +
 '<div id="rMsg" class="small"></div><h4 style="margin:16px 0 0">이 매장에 올린 사진</h4><div id="rList" class="rgrid"></div></div>';
 document.body.appendChild(rDlg);
 var rStore = null, rBusy = false, rFiles = [];
@@ -56,10 +56,10 @@ $("#rFile").value = ""; $("#rPrev").innerHTML = ""; $("#rMsg").textContent = "";
 rDlg.showModal();
 loadList();
 }
-$("#rFile").addEventListener("change", function (e) {
-rFiles = [].slice.call(e.target.files || []).filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name); }).slice(0, 10);
+function rAdd(e) {
+rFiles = rFiles.concat([].slice.call(e.target.files || []).filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name); })).slice(0, 10);
 $("#rPrev").innerHTML = rFiles.map(function (f) { return '<div class="ph"><img alt="" src="' + URL.createObjectURL(f) + '"><span>' + esc(f.name) + '</span></div>'; }).join("");
-$("#rMsg").textContent = rFiles.length ? rFiles.length + "장 골랐어요. \"사진 올리기\"를 눌러 주세요." + (e.target.files.length > 10 ? " (한 번에 10장까지)" : "") : "";
+$("#rMsg").textContent = rFiles.length ? rFiles.length + "장 골랐어요. 더 찍으려면 \"📷 촬영\", 다 됐으면 \"사진 올리기\"를 눌러 주세요." + (rFiles.length >= 10 ? " (한 번에 10장까지)" : "") : ""; e.target.value = ""; } $("#rFile").addEventListener("change", rAdd); $("#rShot").addEventListener("click", function () { $("#rCam").click(); }); $("#rCam").addEventListener("change", function (e) { rAdd(e);
 });
 function shrink(file) {
 return new Promise(function (ok, no) {
@@ -118,7 +118,7 @@ document.addEventListener("click", function (e) {
 var b = e.target.closest && e.target.closest("[data-rep]");
 if (!b) return;
 var sd = $("#sDlg"); if (sd && sd.open) sd.close();
-openReport(b.dataset.rep);
+openReport(b.dataset.rep); if (b.classList.contains("srep")) $("#rCam").click();
 });
 /* 방문 카드: 매장 이름과 수정 버튼 사이에 서비스리포트(카메라) 버튼 */ var camCss = document.createElement("style"); camCss.textContent = ".visit h3 .srep{flex:none;min-height:34px;padding:0 10px;font-size:14px;font-weight:600;gap:4px;background:#fff;border-color:#1d2b4f;color:#1d2b4f}"; document.head.appendChild(camCss); function camDeco() { [].forEach.call(document.querySelectorAll("#visits .visit"), function (v) { var h = v.querySelector("h3"), ed = h && h.querySelector(".sedit"); if (!ed || h.querySelector(".srep")) return; var b = document.createElement("button"); b.type = "button"; b.className = "btn sm srep"; b.dataset.rep = ed.dataset.edit; b.setAttribute("aria-label", "서비스리포트 사진"); b.innerHTML = "📷 서비스리포트"; h.insertBefore(b, ed); }); } var camVis = $("#visits"); if (camVis) { camDeco(); new MutationObserver(camDeco).observe(camVis, { childList: true, subtree: true }); } var rDocBtn = document.createElement("button");
 rDocBtn.className = "btn sm"; rDocBtn.textContent = "서비스리포트 사진";
