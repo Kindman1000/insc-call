@@ -150,20 +150,20 @@ open(b.dataset.sms, inVisits ? I.evDate : ymd(new Date()), inVisits);
 /* ── 방문 일정 화면: 다음 일정 매장에 방문연락 한꺼번에 ── */
 function nextWork(from) { var d = pd(from); do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6); return ymd(d); }
 var bc2 = document.createElement("style");
-bc2.textContent = "#smsBDlg{width:min(640px,96vw)}#smsBDlg .dbody{display:grid;gap:12px}#smsBDlg textarea{min-height:130px;resize:vertical;line-height:1.5}.srow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}.srow b{font-size:15px}.srow .acts{margin-top:0}.srow select{width:auto}.srow.done{opacity:.55}.srow .sst{font-size:13px;color:#1a7f37}";
+bc2.textContent = "#smsBDlg{width:min(640px,96vw)}#smsBDlg .dbody{display:grid;gap:12px}#smsBDlg textarea{min-height:130px;resize:vertical;line-height:1.5}.srow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}.srow b{font-size:15px}.srow .acts{margin-top:0}.srow select{width:auto}.srow.done{opacity:.55}.srow .sst{font-size:13px;color:#1a7f37}.sbck{display:flex;gap:8px;align-items:center;cursor:pointer}.sbck input{width:22px;height:22px;margin:0;flex:none}#sbAll{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}";
 document.head.appendChild(bc2);
 var bd = document.createElement("dialog");
 bd.id = "smsBDlg";
 bd.innerHTML = '<div class="dhead"><h3 id="sbT">방문연락</h3><button class="btn sm" id="sbClose">닫기</button></div>' +
 '<div class="dbody"><div class="f2"><label class="f">방문일 (다음 일정)<input id="sbDate" type="date"></label><label class="f">방역 월<input id="sbMon" placeholder="예: 1월"></label></div>' +
 '<label class="f">보낼 문구 (모든 매장 같음)<textarea id="sbBody"></textarea></label>' +
-'<p class="mute small" style="margin:0">매장마다 "문자 보내기"를 누르면 문자 앱이 열려요. 번호와 내용을 확인하고 직접 전송을 눌러 주세요.</p>' +
+'<p class="mute small" style="margin:0">"한번에 보내기"를 누르면 체크한 매장 번호가 모두 들어간 문자 앱이 열려요. 번호와 내용을 확인하고 전송을 눌러 주세요. 한 곳만 보내려면 매장 옆 "문자 보내기"를 누르세요.</p>' + '<div id="sbAll"><label class="sbck"><input type="checkbox" id="sbCkAll" checked>전체 선택</label><a class="btn org" id="sbSend">한번에 보내기</a></div>' +
 '<div id="sbList"></div></div>';
 document.body.appendChild(bd);
 var sbAuto = true, sbRows = [];
 $("#sbClose").addEventListener("click", function () { bd.close(); });
 function sbHref(n) { return "sms:" + n + (IOS ? "&" : "?") + "body=" + encodeURIComponent($("#sbBody").value); }
-function sbLinks() { [].forEach.call($("#sbList").querySelectorAll("a[data-sb]"), function (a) { var sel = a.closest(".srow").querySelector("select"); a.href = sbHref(sel ? sel.value : a.dataset.sb); }); }
+function sbNums() { var o = []; [].forEach.call($("#sbList").querySelectorAll(".srow"), function (r) { var c = r.querySelector("input[data-ck]"), a = r.querySelector("a[data-sb]"); if (!c || !c.checked || !a) return; var sel = r.querySelector("select"); o.push(sel ? sel.value : a.dataset.sb); }); return o; } function sbSendUpd() { var n = sbNums(), cs = $("#sbList").querySelectorAll("input[data-ck]"), on = [].filter.call(cs, function (c) { return c.checked; }).length; $("#sbCkAll").checked = cs.length > 0 && on === cs.length; $("#sbSend").textContent = "한번에 보내기 (" + n.length + "곳)"; $("#sbSend").href = n.length ? (IOS ? "sms:/open?addresses=" + n.join(",") + "&body=" : "sms:" + n.join(",") + "?body=") + encodeURIComponent($("#sbBody").value) : "#"; } function sbLinks() { sbSendUpd(); [].forEach.call($("#sbList").querySelectorAll("a[data-sb]"), function (a) { var sel = a.closest(".srow").querySelector("select"); a.href = sbHref(sel ? sel.value : a.dataset.sb); }); }
 function sbFill() { if (sbAuto) { var dt = $("#sbDate").value; $("#sbBody").value = dt ? smsText(dt, $("#sbMon").value.trim() || (pd(dt).getMonth() + 1) + "월") : ""; } sbLinks(); }
 function sbList() {
 var p = (I.people || []).find(function (x) { return x.key === I.person; }), dt = $("#sbDate").value, seen = {};
@@ -177,14 +177,14 @@ var w = why(s), ps = mobiles(s.contact);
 if (w) return '<div class="srow"><b>' + esc(s.name) + '</b><span class="smsno">방문연락 X · ' + esc(w) + '</span></div>';
 okN++;
 var num = ps.length > 1 ? '<select aria-label="' + esc(s.name) + ' 번호">' + ps.map(function (n) { return '<option value="' + n + '">' + esc(fmt(n)) + '</option>'; }).join("") + '</select>' : '<span>' + esc(fmt(ps[0])) + '</span>';
-return '<div class="srow"><b>' + esc(s.name) + '</b><div class="acts">' + num + '<a class="btn org sm" data-sb="' + ps[0] + '">문자 보내기</a></div><div class="sst"></div></div>';
+return '<div class="srow"><label class="sbck"><input type="checkbox" data-ck checked aria-label="' + esc(s.name) + ' 선택"><b>' + esc(s.name) + '</b></label><div class="acts">' + num + '<a class="btn org sm" data-sb="' + ps[0] + '">문자 보내기</a></div><div class="sst"></div></div>';
 }).join("") || '<div class="empty">' + (p ? "이 날 매장 정보와 연결된 일정이 없어요. 위에서 날짜를 바꿔 보세요." : "먼저 방문 일정 화면에서 이름을 골라 주세요.") + '</div>';
 sbLinks();
 }
 $("#sbDate").addEventListener("change", function () { var dt = this.value; if (dt) $("#sbMon").value = (pd(dt).getMonth() + 1) + "월"; sbFill(); sbList(); });
 $("#sbMon").addEventListener("input", sbFill);
 $("#sbBody").addEventListener("input", function () { sbAuto = false; sbLinks(); });
-$("#sbList").addEventListener("change", function (e) { if (e.target.tagName === "SELECT") sbLinks(); });
+$("#sbList").addEventListener("change", function (e) { if (e.target.tagName === "SELECT" || e.target.dataset.ck != null) sbLinks(); }); $("#sbCkAll").addEventListener("change", function () { var v = this.checked; [].forEach.call($("#sbList").querySelectorAll("input[data-ck]"), function (c) { c.checked = v; }); sbLinks(); }); $("#sbSend").addEventListener("click", function (e) { if (!$("#sbBody").value.trim()) { e.preventDefault(); I.toast && I.toast("방문일을 골라 주세요."); return; } if (!sbNums().length) { e.preventDefault(); I.toast && I.toast("보낼 매장을 골라 주세요."); return; } [].forEach.call($("#sbList").querySelectorAll(".srow"), function (r) { var c = r.querySelector("input[data-ck]"); if (c && c.checked) { r.classList.add("done"); r.querySelector(".sst").textContent = "문자 앱을 열었어요 ✓"; } }); });
 $("#sbList").addEventListener("click", function (e) {
 var a = e.target.closest("a[data-sb]"); if (!a) return;
 if (!$("#sbBody").value.trim()) { e.preventDefault(); I.toast && I.toast("방문일을 골라 주세요."); return; }
