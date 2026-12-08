@@ -31,7 +31,7 @@ body.key = c.key;
 var res = await fetch(c.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
 var j = await res.json().catch(function () { return { error: "bad" }; });
 if (j.error === "key") throw { msg: "접속 코드가 맞지 않아요." };
-if (!j.ok) throw { msg: j.message ? "실패: " + j.message : "서버에서 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
+if (!j.ok) throw { msg: j.message ? "실패: " + j.message : "서버에서 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요." }; if (body.action === "photo" && I.markDone) I.markDone("rep", body.date, body.store);
 return j;
 }
 function thumb(f) {
