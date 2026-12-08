@@ -12,7 +12,7 @@ var acts = mk.parentNode;
 var lab = document.createElement("label");
 lab.className = "f";
 lab.innerHTML = '받는 메일 (여러 곳이면 쉼표로 구분)<input id="dMail" type="text" inputmode="email" autocomplete="off" placeholder="시트의 이메일 칸에서 자동으로 채워져요">';
-acts.parentNode.insertBefore(lab, acts);
+acts.parentNode.insertBefore(lab, acts); var labF = document.createElement("label"); labF.className = "f"; labF.innerHTML = '보내는 사람 (고른 사람의 메일 주소로 나가요)<select id="dFrom"></select>'; acts.parentNode.insertBefore(labF, lab); function fillFrom() { var s = $("#dFrom"), cur = s.value || localStorage.getItem("insc_from") || I.person || ""; s.innerHTML = I.people.map(function (p) { return '<option value="' + esc(p.key) + '">' + esc(p.name) + "</option>"; }).join(""); if (cur) s.value = cur; } $("#dFrom").addEventListener("focus", fillFrom); $("#dFrom").addEventListener("change", function () { try { localStorage.setItem("insc_from", this.value); } catch (e) {} }); setTimeout(fillFrom, 3000); function fromKey() { fillFrom(); return $("#dFrom").value || I.person || ""; }
 var btn = document.createElement("button");
 btn.className = "btn pri";
 btn.id = "sendMail";
@@ -24,7 +24,7 @@ key: "접속 코드가 맞지 않아요.",
 to: "받는 메일 주소를 확인해 주세요. (한 번에 3곳까지)",
 unknown: "시트 이메일 칸(W열)에 없는 주소예요.",
 pdf: "PDF가 너무 커요.",
-quota: "오늘 보낼 수 있는 메일 수를 다 썼어요.",
+alias: "보내는 사람 메일이 아직 인증되지 않았어요. 그 사람 메일함의 Gmail 확인 메일 링크를 먼저 눌러 주세요.", quota: "오늘 보낼 수 있는 메일 수를 다 썼어요.",
 bad: "요청이 잘못됐어요. 새로고침 후 다시 시도해 주세요."
 };
 var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -53,7 +53,7 @@ return { pdf: pdf, kinds: kinds, nm: nm, ym: ym, fn: ym + " " + kinds + " " + nm
 } finally { st.innerHTML = ""; }
 }
 
-function sender() { var me = I.people.find(function (p) { return p.key === I.person; }); return (me && me.name) || ""; }
+function sender() { var k = fromKey(), me = I.people.find(function (p) { return p.key === k; }); return (me && me.name) || ""; }
 
 async function post(c, to, r, store) {
 var who = sender();
@@ -63,7 +63,7 @@ method: "POST",
 headers: { "Content-Type": "text/plain;charset=utf-8" },
 body: JSON.stringify({
 key: c.key, to: to.join(","), subject: "[인스케어] " + r.ym + " " + r.kinds + " - " + r.nm,
-body: body, filename: r.fn, pdf: r.pdf.output("datauristring").split(",")[1], store: store, sender: who
+body: body, filename: r.fn, pdf: r.pdf.output("datauristring").split(",")[1], store: store, sender: who, from: fromKey()
 })
 });
 return await res.json().catch(function () { return { error: "bad" }; });
@@ -82,7 +82,7 @@ if (!ps.length) { msg.textContent = "보낼 서류를 하나 이상 체크해 �
 btn.disabled = true; msg.textContent = "PDF를 만드는 중이에요…";
 try {
 var r = await buildPdf(x, ps);
-if (!confirm(to.join(", ") + " 로\n「" + r.fn + "」\n파일을 메일로 보낼까요?")) { msg.textContent = "보내기를 취소했어요."; return; }
+if (!confirm("보내는 사람: " + (sender() || "-") + "\n" + to.join(", ") + " 로\n「" + r.fn + "」\n파일을 메일로 보낼까요?")) { msg.textContent = "보내기를 취소했어요."; return; }
 msg.textContent = "메일을 보내는 중이에요…";
 var st0 = I.byId[I.D.id];
 var j = await post(c, to, r, (st0 && st0.name) || r.nm);
@@ -190,7 +190,7 @@ if (bad.length) {
 bad.forEach(function (i) { setSt(i, "받는 메일이 없거나 형식이 틀려요.", "bad"); });
 msg.textContent = "메일 주소가 없는 곳 " + bad.length + "곳은 체크를 빼거나 주소를 넣어 주세요."; return;
 }
-if (!confirm(pick.length + "곳에 서류를 메일로 보낼까요?\n\n" + pick.map(function (i) { return "· " + rows[i].s.name + " → " + mails(rows[i].s.email).join(", "); }).join("\n"))) return;
+if (!confirm("보내는 사람: " + (sender() || "-") + "\n" + pick.length + "곳에 서류를 메일로 보낼까요?\n\n" + pick.map(function (i) { return "· " + rows[i].s.name + " → " + mails(rows[i].s.email).join(", "); }).join("\n"))) return;
 }
 busy = true;
 [].forEach.call(dlg.querySelectorAll("button,input"), function (b) { b.disabled = true; });
