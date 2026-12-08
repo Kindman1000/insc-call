@@ -135,7 +135,7 @@ if (s && !seen[id]) { seen[id] = 1; out.push(s); }
 return { p: p, list: out };
 }
 
-function certGaps(s) { var c = s.cert || {}, g = []; [["official", "상호(매장명으로 대신)"], ["code", "증명서 코드"], ["area", "면적"], ["address", "소재지(주소)"], ["mgrName", "관리자 성명"]].forEach(function (f) { if (!String(c[f[0]] || "").trim()) g.push(f[1]); }); if (!(c.chems || []).length) g.push("약품(기본값으로 대신)"); return g; } var bmc = document.createElement("style"); bmc.textContent = ".bmiss{display:block;font-size:13px;font-weight:700;color:var(--bad)}.brow.gap{border:2px solid var(--bad);background:#fff4f2}"; document.head.appendChild(bmc); function render() {
+function certGaps(s) { var c = s.cert || {}, g = []; [["official", "상호(매장명으로 대신)"], ["code", "증명서 코드"], ["area", "면적"], ["address", "소재지(주소)"], ["mgrName", "관리자 성명"]].forEach(function (f) { if (!String(c[f[0]] || "").trim()) g.push(f[1]); }); if (!(c.chems || []).length) g.push("약품(기본값으로 대신)"); return g; } var bmc = document.createElement("style"); bmc.textContent = ".bmiss{display:block;font-size:13px;font-weight:700;color:var(--bad)}.brow.gap{border:2px solid var(--bad);background:#fff4f2}.brow.gap b{color:#111}"; document.head.appendChild(bmc); function render() {
 $("#bList").innerHTML = rows.map(function (r, i) {
 var m = r.s.email;
 return '<div class="brow' + (certGaps(r.s).length ? ' gap' : '') + '"><input type="checkbox" data-i="' + i + '"' + (r.on ? " checked" : "") + ' aria-label="' + esc(r.s.name) + ' 선택">' +
