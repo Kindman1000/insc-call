@@ -61,7 +61,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px) 60px}
 .kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:2px 10px;font-size:15px;margin:8px 0 0}
 .kv dt{color:var(--mute)}.kv dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--org);color:#fff;margin-left:6px;vertical-align:2px}.tag.g{background:var(--mute)}.tag.y{background:#f5c400;color:#3a2e00}.visit.todo{background:repeating-linear-gradient(135deg,#fff3a8 0 12px,#fff 12px 24px)!important;border-color:#f5c400!important}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--org);color:#fff;margin-left:6px;vertical-align:2px}.tag.g{background:var(--mute)}.tag.y{background:#f5c400;color:#3a2e00}.tdo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px}.tdo .tag{margin-left:0}.tdo .tbtn{min-height:36px;background:#fff;border-color:#1d2b4f;color:#1d2b4f;font-weight:600}.visit.todo{background:repeating-linear-gradient(135deg,#fff3a8 0 12px,#fff 12px 24px)!important;border-color:#f5c400!important}
 .empty{text-align:center;padding:36px 16px;color:var(--mute)}
 .slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .sitem{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;width:100%}
@@ -315,7 +315,7 @@ function renderVisits(){
     if(e.t)html+=`<p class="mute small" style="margin:6px 0">${esc(e.t)} · ${esc(e.s)}</p>`;
     for(const piece of splitPieces(e.s)){n++;const id=matchPiece(piece),s=id&&byId[id];
       if(!s){html+=`<div class="visit"><div class="no">${n}</div><div><h3>${esc(piece)}<span class="tag g">매장 정보 없음</span></h3><p class="mute small" style="margin:6px 0 0">구글 시트에 이 이름으로 매장을 추가하거나, 해당 매장의 "다른 이름" 칸에 "${esc(piece)}"를 적어 주세요.</p></div></div>`;continue}
-      const ds=evDate<=ymd(new Date())?docState(s,evDate):null,todo=ds&&!(ds.mail&&ds.rep);html+=`<div class="visit${todo?" todo":""}"><div class="no">${n}</div><div><h3>${esc(s.name)}${todo&&!ds.mail?'<span class="tag y">증명서 미발송</span>':""}${todo&&!ds.rep?'<span class="tag y">리포트 미등록</span>':""}</h3>${norm(piece)!==norm(s.name)?`<div class="mute small">일정 표기: ${esc(piece)}</div>`:""}${storeKV(s)}<div class="acts" data-sid="${esc(id)}">${telBtn(s.contact)}</div><div class="acts">${mapBtns(s)}</div></div></div>`}
+      const ds=evDate<=ymd(new Date())?docState(s,evDate):null,todo=ds&&!(ds.mail&&ds.rep);html+=`<div class="visit${todo?" todo":""}"><div class="no">${n}</div><div><h3>${esc(s.name)}</h3>${todo?`<div class="tdo">${!ds.mail?`<span class="tag y">증명서 미발송</span><button type="button" class="btn sm tbtn" data-doc="${esc(id)}">✉ 증명서 보내기</button>`:""}${!ds.rep?`<span class="tag y">리포트 미등록</span><button type="button" class="btn sm tbtn" data-rep="${esc(id)}">📷 리포트 올리기</button>`:""}</div>`:""}${norm(piece)!==norm(s.name)?`<div class="mute small">일정 표기: ${esc(piece)}</div>`:""}${storeKV(s)}<div class="acts" data-sid="${esc(id)}">${telBtn(s.contact)}</div><div class="acts">${mapBtns(s)}</div></div></div>`}
   }
   $("#visits").innerHTML=`<p class="mute small" style="margin:0 0 10px">${esc(p.name)} · 방문 ${n}곳</p>`+html;
 }
@@ -531,6 +531,6 @@ async function loadWeb(fresh){
 })();
 }
 </script>
-<script src="mail.js"></script><script src="photo.js"></script><script src="sms.js"></script><script src="edit.js"></script><script src="swipe.js"></script> <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+<script src="mail.js?v=1208b"></script><script src="photo.js?v=1208b"></script><script src="sms.js"></script><script src="edit.js"></script><script src="swipe.js"></script> <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
