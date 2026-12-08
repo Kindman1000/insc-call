@@ -61,7 +61,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px) 60px}
 .kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:2px 10px;font-size:15px;margin:8px 0 0}
 .kv dt{color:var(--mute)}.kv dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--org);color:#fff;margin-left:6px;vertical-align:2px}.tag.g{background:var(--mute)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--org);color:#fff;margin-left:6px;vertical-align:2px}.tag.g{background:var(--mute)}.tag.y{background:#f5c400;color:#3a2e00}.visit.todo{background:repeating-linear-gradient(135deg,#fff3a8 0 12px,#fff 12px 24px)!important;border-color:#f5c400!important}
 .empty{text-align:center;padding:36px 16px;color:var(--mute)}
 .slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .sitem{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;width:100%}
@@ -250,7 +250,7 @@ async function saveBlob(fn,blob){
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
 }
-let stores=[],byId={},keys=[],people=[],person=LS.get("person",null),evDate=ymd(new Date());
+let stores=[],byId={},keys=[],people=[],person=LS.get("person",null),evDate=ymd(new Date()); let DONE={mail:[],rep:[]};function markDone(k,d,n){const l=LS.get("doneLocal",[]).filter(x=>x[1]>=ymd(new Date(Date.now()-90*864e5)));l.push([k,d,n]);LS.set("doneLocal",l);if(!$("#v-today").hidden)renderVisits()}function docState(s,date){const nm=[s.name,s.cert&&s.cert.official].filter(Boolean).map(norm),hit=n=>nm.includes(norm(n)),end=ymd(new Date(pd(date).getTime()+20*864e5)),loc=LS.get("doneLocal",[]);return{mail:DONE.mail.some(x=>x[0]>=date&&x[0]<=end&&hit(x[1]))||loc.some(x=>x[0]==="mail"&&x[1]>=date&&x[1]<=end&&hit(x[2])),rep:DONE.rep.some(x=>x[0]===date&&hit(x[1]))||loc.some(x=>x[0]==="rep"&&x[1]===date&&hit(x[2]))}}
 function note(el,msg,bad){el.innerHTML=msg?`<div class="note${bad?" bad":""}">${esc(msg)}</div>`:""}
 
 /* 탭 */
@@ -315,7 +315,7 @@ function renderVisits(){
     if(e.t)html+=`<p class="mute small" style="margin:6px 0">${esc(e.t)} · ${esc(e.s)}</p>`;
     for(const piece of splitPieces(e.s)){n++;const id=matchPiece(piece),s=id&&byId[id];
       if(!s){html+=`<div class="visit"><div class="no">${n}</div><div><h3>${esc(piece)}<span class="tag g">매장 정보 없음</span></h3><p class="mute small" style="margin:6px 0 0">구글 시트에 이 이름으로 매장을 추가하거나, 해당 매장의 "다른 이름" 칸에 "${esc(piece)}"를 적어 주세요.</p></div></div>`;continue}
-      html+=`<div class="visit"><div class="no">${n}</div><div><h3>${esc(s.name)}</h3>${norm(piece)!==norm(s.name)?`<div class="mute small">일정 표기: ${esc(piece)}</div>`:""}${storeKV(s)}<div class="acts" data-sid="${esc(id)}">${telBtn(s.contact)}</div><div class="acts">${mapBtns(s)}</div></div></div>`}
+      const ds=evDate<=ymd(new Date())?docState(s,evDate):null,todo=ds&&!(ds.mail&&ds.rep);html+=`<div class="visit${todo?" todo":""}"><div class="no">${n}</div><div><h3>${esc(s.name)}${todo&&!ds.mail?'<span class="tag y">증명서 미발송</span>':""}${todo&&!ds.rep?'<span class="tag y">리포트 미등록</span>':""}</h3>${norm(piece)!==norm(s.name)?`<div class="mute small">일정 표기: ${esc(piece)}</div>`:""}${storeKV(s)}<div class="acts" data-sid="${esc(id)}">${telBtn(s.contact)}</div><div class="acts">${mapBtns(s)}</div></div></div>`}
   }
   $("#visits").innerHTML=`<p class="mute small" style="margin:0 0 10px">${esc(p.name)} · 방문 ${n}곳</p>`+html;
 }
@@ -415,7 +415,7 @@ const pvRO=new ResizeObserver(fitPv);pvRO.observe($("#pv"));
 $("#kCert").addEventListener("change",preview);$("#kTrade").addEventListener("change",preview);
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
 let libs=null;const pdfLibs=()=>libs||(libs=Promise.all([loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")]));
-window.INSC={get D(){return D},collect,pages,get byId(){return byId},get people(){return people},get person(){return person},webCfg,ONWEB,pdfLibs,pad,SUPPLIER,toast,saveBlob,startDoc,matchPiece,splitPieces,dayEvents,get evDate(){return evDate},refresh:()=>loadWeb(1)};const noSave="이 화면에서는 파일 저장이 막혀 있어요. Claude 앱이나 claude.ai에 로그인한 상태로 열면 저장할 수 있어요.";
+window.INSC={markDone,get D(){return D},collect,pages,get byId(){return byId},get people(){return people},get person(){return person},webCfg,ONWEB,pdfLibs,pad,SUPPLIER,toast,saveBlob,startDoc,matchPiece,splitPieces,dayEvents,get evDate(){return evDate},refresh:()=>loadWeb(1)};const noSave="이 화면에서는 파일 저장이 막혀 있어요. Claude 앱이나 claude.ai에 로그인한 상태로 열면 저장할 수 있어요.";
 $("#mkPdf").addEventListener("click",async()=>{
   if(!D){$("#docMsg").textContent="먼저 매장을 골라 주세요.";return}
   const x=collect(),ps=pages(x);if(!ps.length)return;
@@ -512,12 +512,12 @@ function showSetup(msg){
 addEventListener("hashchange",()=>{if(ONWEB&&/(^#|&)k=/.test(location.hash))location.reload()});
 async function loadWeb(fresh){
   const c=webCfg();if(!c){showSetup();return}
-  const cached=LS.get("cache",null);if(cached&&cached.stores){if(cached.img)Object.assign(IMG,cached.img);applyData(cached.stores,cached.schedule)}
+  const cached=LS.get("cache",null);if(cached&&cached.stores){if(cached.img)Object.assign(IMG,cached.img);if(cached.done)DONE=cached.done;applyData(cached.stores,cached.schedule)}
   try{
     const r=await fetch(c.api+(c.api.includes("?")?"&":"?")+"key="+encodeURIComponent(c.key)+(fresh?"&fresh=1":""));const j=await r.json();
     if(j.error==="key"){showSetup("접속 코드가 맞지 않아요.");return}
     if(!j.stores)throw new Error("bad");
-    if(j.img)Object.assign(IMG,j.img);applyData(j.stores,j.schedule);try{localStorage.setItem("insc_cache",JSON.stringify(j))}catch{}
+    if(j.img)Object.assign(IMG,j.img);if(j.done)DONE=j.done;applyData(j.stores,j.schedule);try{localStorage.setItem("insc_cache",JSON.stringify(j))}catch{}
     if(j.missing&&j.missing.length)note($("#sysNote"),"캘린더를 못 읽은 사람: "+j.missing.join(", "),true);else note($("#sysNote"),"");
   }catch{note($("#sysNote"),cached?"인터넷 연결이 안 돼서 마지막으로 받은 데이터를 보여 주고 있어요.":"데이터를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.",true);if(!cached)$("#visits").innerHTML=""}
 }
