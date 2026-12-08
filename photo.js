@@ -59,7 +59,7 @@ loadList();
 function rAdd(e) {
 rFiles = rFiles.concat([].slice.call(e.target.files || []).filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name); })).slice(0, 10);
 $("#rPrev").innerHTML = rFiles.map(function (f) { return '<div class="ph"><img alt="" src="' + URL.createObjectURL(f) + '"><span>' + esc(f.name) + '</span></div>'; }).join("");
-$("#rMsg").textContent = rFiles.length ? rFiles.length + "장 골랐어요. 더 찍으려면 \"📷 촬영\", 다 됐으면 \"사진 올리기\"를 눌러 주세요." + (rFiles.length >= 10 ? " (한 번에 10장까지)" : "") : ""; e.target.value = ""; } $("#rFile").addEventListener("change", function (e) { rAdd(e); if (rFiles.length) $("#rUp").click(); }); $("#rShot").addEventListener("click", function () { $("#rCam").click(); }); $("#rCam").addEventListener("change", function (e) { rAdd(e);
+$("#rMsg").textContent = rFiles.length ? rFiles.length + "장 골랐어요. 더 찍으려면 \"📷 촬영\", 다 됐으면 \"사진 올리기\"를 눌러 주세요." + (rFiles.length >= 10 ? " (한 번에 10장까지)" : "") : ""; e.target.value = ""; } $("#rFile").addEventListener("change", function (e) { rAdd(e); if (rFiles.length) $("#rUp").click(); }); $("#rShot").addEventListener("click", function () { $("#rCam").click(); }); $("#rCam").addEventListener("change", function (e) { rAdd(e); if (rFiles.length) $("#rUp").click();
 });
 function shrink(file) {
 return new Promise(function (ok, no) {
