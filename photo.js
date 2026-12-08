@@ -92,7 +92,7 @@ var j = await api({ action: "photo", store: rStore.name, date: date, sender: sen
 done += (j.files || []).length;
 }
 msg.textContent = "올렸어요: " + done + "장" + (fail ? " (읽지 못한 사진 " + fail + "장)" : "");
-if (I.toast && done) I.toast("서비스리포트 사진 " + done + "장을 올렸어요");
+if (I.toast && done) I.toast("서비스리포트 사진 " + done + "장을 올렸어요"); if (done && !fail) rDlg.close();
 rFiles = []; $("#rFile").value = ""; $("#rPrev").innerHTML = "";
 loadList();
 } catch (e) { msg.textContent = (e && e.msg) || "올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요."; }
