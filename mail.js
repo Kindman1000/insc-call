@@ -135,11 +135,11 @@ if (s && !seen[id]) { seen[id] = 1; out.push(s); }
 return { p: p, list: out };
 }
 
-function certGaps(s) { var c = s.cert || {}, g = []; [["official", "상호(매장명으로 대신)"], ["code", "증명서 코드"], ["area", "면적"], ["address", "소재지(주소)"], ["mgrName", "관리자 성명"]].forEach(function (f) { if (!String(c[f[0]] || "").trim()) g.push(f[1]); }); if (!(c.chems || []).length) g.push("약품(기본값으로 대신)"); return g; } var bmc = document.createElement("style"); bmc.textContent = ".bmiss{display:block;font-size:13px;font-weight:700;color:var(--bad)}.brow.gap{border:2px solid var(--bad);background:#fff4f2}.brow.gap b{color:#111!important}.brow.gap .mute{color:#555!important}.bfix{margin-top:6px;background:#fff!important;border-color:var(--bad)!important;color:var(--bad)!important;font-weight:600}"; document.head.appendChild(bmc); function render() {
+function certGaps(s) { var c = s.cert || {}, g = []; [["official", "상호(매장명으로 대신)"], ["code", "증명서 코드"], ["area", "면적"], ["address", "소재지(주소)"], ["mgrName", "관리자 성명"]].forEach(function (f) { if (!String(c[f[0]] || "").trim()) g.push(f[1]); }); if (!(c.chems || []).length) g.push("약품(기본값으로 대신)"); return g; } var bmc = document.createElement("style"); bmc.textContent = ".bmiss{display:block;font-size:13px;font-weight:700;color:var(--bad)}.brow.gap{border:2px solid var(--bad);background:#fff4f2}.brow.gap b{color:#111!important}.brow.gap .mute{color:#555!important}.brow.sent{border:2px solid #1a7f37!important;background:#e6f4ea!important}.brow.sent b{color:#111!important}.brow.sent .mute{color:#2d5a3a!important}.bsent{display:block;font-size:13px;font-weight:700;color:#1a7f37}.bfix{margin-top:6px;background:#fff!important;border-color:var(--bad)!important;color:var(--bad)!important;font-weight:600}"; document.head.appendChild(bmc); function isSent(r) { if (r.sent) return true; try { return typeof docState === "function" && docState(r.s, I.evDate).mail; } catch (e) { return false; } } function render() {
 $("#bList").innerHTML = rows.map(function (r, i) {
 var m = r.s.email;
-return '<div class="brow' + (certGaps(r.s).length ? ' gap' : '') + '"><input type="checkbox" data-i="' + i + '"' + (r.on ? " checked" : "") + ' aria-label="' + esc(r.s.name) + ' 선택">' +
-'<div><b>' + esc(r.s.name) + '</b><span class="mute small">' + (r.s.trade.bizName ? "증명서 + 명세서" : "증명서만 (명세서 정보 없음)") + '</span>' + (function (g) { return g.length ? '<span class="bmiss">⚠ 증명서 빈칸: ' + esc(g.join(", ")) + '</span><button type="button" class="btn sm bfix" data-edit="' + esc(r.s.id) + '">✏ 매장 정보 채우기</button>' : ""; })(certGaps(r.s)) + '</div>' +
+return '<div class="brow' + (certGaps(r.s).length ? ' gap' : '') + (isSent(r) ? ' sent' : '') + '"><input type="checkbox" data-i="' + i + '"' + (r.on ? " checked" : "") + ' aria-label="' + esc(r.s.name) + ' 선택">' +
+'<div><b>' + esc(r.s.name) + '</b>' + (isSent(r) ? '<span class="bsent">✓ 증명서 발송 완료</span>' : '') + '<span class="mute small">' + (r.s.trade.bizName ? "증명서 + 명세서" : "증명서만 (명세서 정보 없음)") + '</span>' + (function (g) { return g.length ? '<span class="bmiss">⚠ 증명서 빈칸: ' + esc(g.join(", ")) + '</span><button type="button" class="btn sm bfix" data-edit="' + esc(r.s.id) + '">✏ 매장 정보 채우기</button>' : ""; })(certGaps(r.s)) + '</div>' +
 '<input class="bm" data-m="' + i + '" value="' + esc(m) + '" placeholder="이메일 없음 — 시트 W열에 적어 주세요" inputmode="email" autocomplete="off">' +
 '<div class="bs ' + (r.cls || "") + '" id="bs' + i + '">' + esc(r.st || "") + '</div></div>';
 }).join("") || '<div class="empty">이 날 매장 정보와 연결된 일정이 없어요.</div>';
@@ -204,7 +204,7 @@ var out = await makeFor(r);
 if (mode === "send") {
 setSt(i, "보내는 중…");
 var j = await post(c, mails(r.s.email), out, r.s.name);
-if (j.ok) { ok++; setSt(i, "보냈어요 ✓ " + out.fn, "ok"); r.on = false; }
+if (j.ok) { ok++; setSt(i, "보냈어요 ✓ " + out.fn, "ok"); r.on = false; r.sent = true; var bx = $("#bs" + i); if (bx && bx.parentNode) bx.parentNode.classList.add("sent"); }
 else { fail++; setSt(i, ERR[j.error] || ("실패: " + (j.message || "다시 시도해 주세요.")), "bad"); if (j.error === "quota" || j.error === "key") break; }
 } else {
 await I.saveBlob(out.fn, out.pdf.output("blob"));
