@@ -9,7 +9,7 @@ var LONG = { 3: 1, 4: 1, 5: 1, 6: 1, 14: 1 };
 
 var css = document.createElement("style");
 css.textContent = ".visit h3{display:flex;align-items:flex-start;gap:8px}.visit h3 .hname{flex:1;min-width:0}.visit h3 .sedit,.dhead .sedit{flex:none;min-height:34px;padding:0 12px;font-size:14px;font-weight:600}" +
-"#eDlg{width:min(640px,96vw)}#eDlg .dbody{display:grid;gap:10px}#eDlg h4{margin:10px 0 0;font-size:15px;color:var(--org)}#eDlg textarea{min-height:64px;resize:vertical;line-height:1.45}#eDlg .chg{outline:2px solid var(--org);outline-offset:1px}#newStore,.visit .btn.fixadd{background:#1f9d55;border-color:#1f9d55;color:#fff}.visit .btn.fixlink{background:#fff!important;border-color:#1d2b4f!important;color:#000!important}.visit .btn.fixadd{color:#fff!important}#lDlg .lbox{display:grid;gap:6px;max-height:55vh;overflow:auto;margin-top:10px}#lDlg .lbox button{text-align:left;justify-content:flex-start;white-space:normal;min-height:44px}#lDlg .lbox small{display:block;color:var(--mute);font-weight:400}.visit h3 .btn.sedit,.dhead .btn.sedit{background:#fff;border-color:#d93025;color:#d93025}.visit h3 .hbtns{flex:none;display:flex;flex-direction:column;gap:6px}.visit h3 .hbtns .skipb{margin-top:0;width:auto;min-height:30px;font-size:13px}";
+"#eDlg{width:min(640px,96vw)}#eDlg .dbody{display:grid;gap:10px}#eDlg h4{margin:10px 0 0;font-size:15px;color:var(--org)}#eDlg textarea{min-height:64px;resize:vertical;line-height:1.45}#eDlg .chg{outline:2px solid var(--org);outline-offset:1px}#newStore,.visit .btn.fixadd{background:#1f9d55;border-color:#1f9d55;color:#fff}.visit .btn.fixlink{background:#fff!important;border-color:#1d2b4f!important;color:#000!important}.visit .btn.fixadd{color:#fff!important}#lDlg .lbox{display:grid;gap:6px;max-height:55vh;overflow:auto;margin-top:10px}#lDlg .lbox button{text-align:left;justify-content:flex-start;white-space:normal;min-height:44px}#lDlg .lbox small{display:block;color:var(--mute);font-weight:400}.visit h3 .btn.sedit,.dhead .btn.sedit{background:#fff;border-color:#d93025;color:#d93025}.visit h3 .hbtns{flex:none;display:flex;flex-direction:column;gap:6px}.visit .no .skipb{margin-top:6px;width:32px;min-height:22px;padding:0;font-size:11px;font-weight:600;border-radius:5px;line-height:1}";
 document.head.appendChild(css);
 
 var dlg = document.createElement("dialog");
@@ -113,7 +113,7 @@ var h = v.querySelector("h3"), a = v.querySelector(".acts[data-sid]");
 if (!h || !a || h.querySelector(".sedit")) return;
 var nm = document.createElement("span"); nm.className = "hname";
 while (h.firstChild) nm.appendChild(h.firstChild);
-h.appendChild(nm); var col = document.createElement("span"); col.className = "hbtns"; col.appendChild(mk(a.dataset.sid)); var sk = v.querySelector(".no .skipb"); if (sk) col.appendChild(sk); h.appendChild(col);
+h.appendChild(nm); var col = document.createElement("span"); col.className = "hbtns"; col.appendChild(mk(a.dataset.sid)); h.appendChild(col);
 });
 }
 var vis = $("#visits");
