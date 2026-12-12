@@ -61,7 +61,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px) 60px}
 .kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:2px 10px;font-size:15px;margin:8px 0 0}
 .kv dt{color:var(--mute)}.kv dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--org);color:#fff;margin-left:6px;vertical-align:2px}.tag.g{background:var(--mute)}.tag.y{background:#f5c400;color:#3a2e00}.tdo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px}.tdo .tag{margin-left:0}.tdo .tbtn{min-height:36px;background:#fff;border-color:#1d2b4f;color:#1d2b4f;font-weight:600}.visit.todo{background:repeating-linear-gradient(135deg,#fff3a8 0 12px,#fff 12px 24px)!important;border-color:#f5c400!important}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--org);color:#fff;margin-left:6px;vertical-align:2px}.tag.g{background:var(--mute)}.tag.y{background:#f5c400;color:#3a2e00}.tdo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px}.tdo .tag{margin-left:0}.tdo .tbtn{min-height:36px;background:#fff;border-color:#1d2b4f;color:#1d2b4f;font-weight:600}.visit.todo{background:#fffbe3!important;border-color:#f3e39b!important}.visit .no .skipb{display:block;margin-top:10px;width:38px;min-height:30px;padding:0;font-size:12px;font-weight:600;border:1px solid #c9d0de;border-radius:7px;background:#fff;color:#5b6478;cursor:pointer}.visit.skip{background:#eef0f4!important;border-color:#dde1ea!important;color:#6b7385!important;padding:10px 16px}.visit.skip .no{color:#9aa1b0}.visit.skip h3{font-size:16px;font-weight:500;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.visit.skip .btn{min-height:32px;font-size:13px;margin-left:auto}.tag.sk{background:#8a93a6;margin-left:0}.visit.leave{background:#fdecea!important;border:2px solid #d93025!important;color:#d93025!important;padding:12px 16px}.visit.leave h3{color:#d93025;font-size:20px;font-weight:900}.visit.leave .no{color:#d93025}.vsep{margin:18px 0 8px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;font-weight:700;color:var(--mute)}
 .empty{text-align:center;padding:36px 16px;color:var(--mute)}
 .slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .sitem{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;width:100%}
@@ -300,7 +300,7 @@ $("#sClose").addEventListener("click",()=>$("#sDlg").close());
 $("#sDlgB").addEventListener("click",e=>{const b=e.target.closest("[data-doc]");if(b){$("#sDlg").close();startDoc(b.dataset.doc,ymd(new Date()));show("docs")}});
 
 /* 일정 */
-function dayEvents(p,date){return (p?.events||[]).filter(e=>e.d<=date&&(e.e||e.d)>=date)}
+function isLeaveTxt(t){return /연차/.test(String(t||""))}function isLeave(e){const ps=splitPieces(e.s);return ps.length>0&&ps.every(isLeaveTxt)}function dayEvents(p,date,all){return (p?.events||[]).filter(e=>e.d<=date&&(e.e||e.d)>=date&&(all||!isLeave(e)))}function isSkip(id,d,pp){return LS.get("skip",[]).includes((pp||person)+"|"+(d||evDate)+"|"+id)}function setSkip(id,on){const k=person+"|"+evDate+"|"+id,lim=ymd(new Date(Date.now()-90*864e5)),l=LS.get("skip",[]).filter(x=>x!==k&&(x.split("|")[1]||"")>=lim);if(on)l.push(k);LS.set("skip",l);renderVisits()}
 function renderPeople(){$("#people").innerHTML=people.map(p=>`<button aria-pressed="${p.key===person}" data-p="${esc(p.key)}">${esc(p.name)}</button>`).join("")}
 $("#people").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;person=b.dataset.p;LS.set("person",person);renderPeople();renderVisits()});
 function renderVisits(){
@@ -308,18 +308,18 @@ function renderVisits(){
   $("#todayTitle").textContent=(evDate===ymd(new Date())?"오늘 · ":"")+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+WD[d.getDay()]+")";
   const p=people.find(x=>x.key===person);
   if(!p){$("#visits").innerHTML=`<div class="empty">위에서 이름을 골라 주세요.</div>`;return}
-  const evs=dayEvents(p,evDate);
+  const evs=dayEvents(p,evDate,1);
   if(!evs.length){$("#visits").innerHTML=`<div class="empty">${esc(p.name)}님은 이 날 일정이 없어요.</div>`;return}
-  let html="",n=0;
-  for(const e of evs){
-    if(e.t)html+=`<p class="mute small" style="margin:6px 0">${esc(e.t)} · ${esc(e.s)}</p>`;
-    for(const piece of splitPieces(e.s)){n++;const id=matchPiece(piece),s=id&&byId[id];
-      if(!s){html+=`<div class="visit"><div class="no">${n}</div><div><h3>${esc(piece)}<span class="tag g">매장 정보 없음</span></h3><p class="mute small" style="margin:6px 0 0">구글 시트에 이 이름으로 매장을 추가하거나, 해당 매장의 "다른 이름" 칸에 "${esc(piece)}"를 적어 주세요.</p></div></div>`;continue}
-      const ds=evDate<=ymd(new Date())?docState(s,evDate):null,todo=ds&&!(ds.mail&&ds.rep);html+=`<div class="visit${todo?" todo":""}"><div class="no">${n}</div><div><h3>${esc(s.name)}</h3>${todo?`<div class="tdo">${!ds.mail?`<span class="tag y">증명서 미발송</span><button type="button" class="btn sm tbtn" data-doc="${esc(id)}">✉ 증명서 보내기</button>`:""}${!ds.rep?`<span class="tag y">리포트 미등록</span><button type="button" class="btn sm tbtn" data-rep="${esc(id)}">📷 리포트 올리기</button>`:""}</div>`:""}${norm(piece)!==norm(s.name)?`<div class="mute small">일정 표기: ${esc(piece)}</div>`:""}${storeKV(s)}<div class="acts" data-sid="${esc(id)}">${telBtn(s.contact)}</div><div class="acts">${mapBtns(s)}</div></div></div>`}
+  const A=[],B=[],C=[],L=[];let n=0;
+  for(const e of evs){const tm=e.t?`<div class="mute small">${esc(e.t)}</div>`:"";
+    
+    for(const piece of splitPieces(e.s)){ if(isLeaveTxt(piece)){L.push(`<div class="visit leave"><div class="no"></div><div><h3>연차</h3></div></div>`);continue} n++;const id=matchPiece(piece),s=id&&byId[id];
+      if(!s){A.push(`<div class="visit"><div class="no">${n}</div><div><h3>${esc(piece)}<span class="tag g">매장 정보 없음</span></h3>${tm}<p class="mute small" style="margin:6px 0 0">구글 시트에 이 이름으로 매장을 추가하거나, 해당 매장의 "다른 이름" 칸에 "${esc(piece)}"를 적어 주세요.</p></div></div>`);continue} if(isSkip(id)){C.push(`<div class="visit skip"><div class="no">${n}</div><div><h3>${esc(s.name)}<span class="tag sk">생략</span><button type="button" class="btn sm" data-unskip="${esc(id)}">되돌리기</button></h3></div></div>`);continue}
+      const ds=evDate<=ymd(new Date())?docState(s,evDate):null,todo=ds&&!(ds.mail&&ds.rep),done=ds&&ds.mail&&ds.rep;(done?B:A).push(`<div class="visit${todo?" todo":""}"><div class="no">${n}<button type="button" class="skipb" data-skip="${esc(id)}" aria-label="${esc(s.name)} 생략">생략</button></div><div><h3>${esc(s.name)}</h3>${tm}${todo?`<div class="tdo">${!ds.mail?`<span class="tag y">증명서 미발송</span><button type="button" class="btn sm tbtn" data-doc="${esc(id)}">✉ 증명서 보내기</button>`:""}${!ds.rep?`<span class="tag y">리포트 미등록</span><button type="button" class="btn sm tbtn" data-rep="${esc(id)}">📷 리포트 올리기</button>`:""}</div>`:""}${norm(piece)!==norm(s.name)?`<div class="mute small">일정 표기: ${esc(piece)}</div>`:""}${storeKV(s)}<div class="acts" data-sid="${esc(id)}">${telBtn(s.contact)}</div><div class="acts">${mapBtns(s)}</div></div></div>`)}
   }
-  $("#visits").innerHTML=`<p class="mute small" style="margin:0 0 10px">${esc(p.name)} · 방문 ${n}곳</p>`+html;
+  const head=n?`${esc(p.name)} · 방문 ${n-C.length}곳${C.length?` · 생략 ${C.length}곳`:""}`:`${esc(p.name)} · 연차`; $("#visits").innerHTML=`<p class="mute small" style="margin:0 0 10px">${head}</p>`+L.join("")+A.join("")+(B.length?`<div class="vsep">서류 작업 완료 ${B.length}곳</div>`+B.join(""):"")+(C.length?`<div class="vsep">생략 ${C.length}곳</div>`+C.join(""):"");
 }
-$("#visits").addEventListener("click",e=>{const b=e.target.closest("[data-doc]");if(b){startDoc(b.dataset.doc,evDate);show("docs")}});
+$("#visits").addEventListener("click",e=>{const b=e.target.closest("[data-doc]");if(b){startDoc(b.dataset.doc,evDate);show("docs")}});$("#visits").addEventListener("click",e=>{const k=e.target.closest("[data-skip]"),u=e.target.closest("[data-unskip]");if(k)setSkip(k.dataset.skip,1);else if(u)setSkip(u.dataset.unskip,0)});
 $("#dPick").addEventListener("change",e=>{if(e.target.value){evDate=e.target.value;renderVisits()}});
 $("#dPrev").addEventListener("click",()=>{const d=pd(evDate);d.setDate(d.getDate()-1);evDate=ymd(d);renderVisits()});
 $("#dNext").addEventListener("click",()=>{const d=pd(evDate);d.setDate(d.getDate()+1);evDate=ymd(d);renderVisits()});
@@ -415,7 +415,7 @@ const pvRO=new ResizeObserver(fitPv);pvRO.observe($("#pv"));
 $("#kCert").addEventListener("change",preview);$("#kTrade").addEventListener("change",preview);
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
 let libs=null;const pdfLibs=()=>libs||(libs=Promise.all([loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")]));
-window.INSC={markDone,get D(){return D},collect,pages,get byId(){return byId},get people(){return people},get person(){return person},webCfg,ONWEB,pdfLibs,pad,SUPPLIER,toast,saveBlob,startDoc,matchPiece,splitPieces,dayEvents,get evDate(){return evDate},refresh:()=>loadWeb(1)};const noSave="이 화면에서는 파일 저장이 막혀 있어요. Claude 앱이나 claude.ai에 로그인한 상태로 열면 저장할 수 있어요.";
+window.INSC={markDone,get D(){return D},collect,pages,get byId(){return byId},get people(){return people},get person(){return person},webCfg,ONWEB,pdfLibs,pad,SUPPLIER,toast,saveBlob,startDoc,matchPiece,splitPieces,dayEvents,isSkip,get evDate(){return evDate},refresh:()=>loadWeb(1)};const noSave="이 화면에서는 파일 저장이 막혀 있어요. Claude 앱이나 claude.ai에 로그인한 상태로 열면 저장할 수 있어요.";
 $("#mkPdf").addEventListener("click",async()=>{
   if(!D){$("#docMsg").textContent="먼저 매장을 골라 주세요.";return}
   const x=collect(),ps=pages(x);if(!ps.length)return;
@@ -531,6 +531,6 @@ async function loadWeb(fresh){
 })();
 }
 </script>
-<script src="mail.js?v=1208d"></script><script src="photo.js?v=1208b"></script><script src="sms.js?v=1208d"></script><script src="edit.js"></script><script src="swipe.js"></script><script>/* 뒤로가기: 열린 창 닫기, 다른 탭이면 방문 일정으로 */(function(){var sy=0;function top(){var d=document.querySelectorAll("dialog[open]");return d[d.length-1]}function cur(){var t=document.querySelector("#tabs button[aria-selected=true]");return t&&t.dataset.v}function need(){return !!top()||cur()!=="today"}function arm(){setTimeout(function(){if(need()&&!(history.state&&history.state.insg))history.pushState({insg:1},"")},350)}document.addEventListener("click",function(){if(cur()==="today"&&!top())sy=window.scrollY;arm()},true);document.addEventListener("touchend",arm,true);addEventListener("popstate",function(){var d=top();if(d){if(d.dispatchEvent(new Event("cancel",{cancelable:true})))d.close()}else if(cur()!=="today"){var b=document.querySelector("#tabs button[data-v=today]");if(b){b.click();setTimeout(function(){window.scrollTo(0,sy)},30)}}else return;if(need())history.pushState({insg:1},"")})})();</script> <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+<script src="mail.js?v=1212a"></script><script src="photo.js?v=1212a"></script><script src="sms.js?v=1208d"></script><script src="edit.js"></script><script src="swipe.js"></script><script>/* 뒤로가기: 열린 창 닫기, 다른 탭이면 방문 일정으로 */(function(){var sy=0;function top(){var d=document.querySelectorAll("dialog[open]");return d[d.length-1]}function cur(){var t=document.querySelector("#tabs button[aria-selected=true]");return t&&t.dataset.v}function need(){return !!top()||cur()!=="today"}function arm(){setTimeout(function(){if(need()&&!(history.state&&history.state.insg))history.pushState({insg:1},"")},350)}document.addEventListener("click",function(){if(cur()==="today"&&!top())sy=window.scrollY;arm()},true);document.addEventListener("touchend",arm,true);addEventListener("popstate",function(){var d=top();if(d){if(d.dispatchEvent(new Event("cancel",{cancelable:true})))d.close()}else if(cur()!=="today"){var b=document.querySelector("#tabs button[data-v=today]");if(b){b.click();setTimeout(function(){window.scrollTo(0,sy)},30)}}else return;if(need())history.pushState({insg:1},"")})})();</script> <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
