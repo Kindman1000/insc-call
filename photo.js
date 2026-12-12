@@ -11,7 +11,7 @@ function sender() { var me = I.people.find(function (p) { return p.key === I.per
 var rcss = document.createElement("style");
 rcss.textContent = "#rDlg{width:min(720px,96vw)}.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px}" +
 ".rgrid a,.rgrid .ph{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;text-decoration:none;color:inherit;font-size:12px;background:var(--card)}" +
-".rgrid img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#e9ecf2}.rgrid span{display:block;padding:3px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}";
+".rgrid img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#e9ecf2}.rgrid span{display:block;padding:3px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rph{position:relative}.rph .rdel{position:absolute;top:4px;right:4px;min-height:30px;padding:0 9px;border-radius:7px;border:1px solid #d93025;background:#fff;color:#d93025;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px #0003}.rph .rdel:disabled{opacity:.5}";
 document.head.appendChild(rcss);
 var rDlg = document.createElement("dialog");
 rDlg.id = "rDlg";
@@ -35,7 +35,7 @@ if (!j.ok) throw { msg: j.message ? "실패: " + j.message : "서버에서 처�
 return j;
 }
 function thumb(f) {
-return '<a href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view" target="_blank" rel="noopener"><img loading="lazy" alt="' + esc(f.name) + '" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400"><span>' + esc(f.date || f.name) + '</span></a>';
+return '<div class="rph"><button type="button" class="rdel" data-del="' + esc(f.id) + '" data-dd="' + esc(f.date || '') + '" aria-label="' + esc(f.name) + ' 삭제">삭제</button><a href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view" target="_blank" rel="noopener"><img loading="lazy" alt="' + esc(f.name) + '" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400"><span>' + esc(f.date || f.name) + '</span></a></div>';
 }
 async function loadList() {
 var box = $("#rList");
@@ -46,7 +46,7 @@ var g = {}, ord = []; (j.files || []).forEach(function (f) { var k = (f.date || 
 var a = $("#rFolder"); if (j.folder) { a.href = j.folder; a.hidden = false; } else a.hidden = true;
 } catch (e) { box.innerHTML = '<div class="mute small">' + esc(e.msg || "사진 목록을 불러오지 못했어요.") + '</div>'; }
 }
-function openReport(id) {
+$("#rList").addEventListener("click", async function (e) { var b = e.target.closest("[data-del]"); if (!b || rBusy) return; e.preventDefault(); if (!confirm("이 서비스리포트 사진을 삭제할까요? (드라이브 휴지통으로 옮겨져요)")) return; b.disabled = true; try { await api({ action: "delPhoto", id: b.dataset.del, store: rStore.name }); var dd = b.dataset.dd; try { var k = "insc_doneLocal", l = JSON.parse(localStorage.getItem(k) || "[]").filter(function (x) { return !(x[0] === "rep" && x[1] === dd && x[2] === rStore.name); }); localStorage.setItem(k, JSON.stringify(l)); } catch (er) {} if (I.toast) I.toast("사진을 삭제했어요"); loadList(); } catch (er) { b.disabled = false; alert(er.msg || "삭제하지 못했어요."); } }); function openReport(id) {
 var s = I.byId[id];
 if (!s) return;
 rStore = s; rFiles = [];
