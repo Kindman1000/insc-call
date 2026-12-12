@@ -129,7 +129,7 @@ var seen = {}, out = [];
 I.dayEvents(p, I.evDate).forEach(function (e) {
 I.splitPieces(e.s).forEach(function (piece) {
 var id = I.matchPiece(piece), s = id && I.byId[id];
-if (s && !seen[id]) { seen[id] = 1; out.push(s); }
+if (s && !seen[id] && !(I.isSkip && I.isSkip(id))) { seen[id] = 1; out.push(s); }
 });
 });
 return { p: p, list: out };
