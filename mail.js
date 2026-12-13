@@ -18,6 +18,18 @@ btn.className = "btn pri";
 btn.id = "sendMail";
 btn.textContent = "메일로 보내기";
 acts.appendChild(btn);
+/* 보내기 칸과 미리보기를 서류 화면 위쪽으로 (매장 선택 바로 아래) */
+(function () {
+var df = $(".dform"), pick = df && df.querySelector(".pick"), pv = $("#pv"), grid = $(".dgrid");
+if (!df || !pick || !pv || !grid) return;
+var top = document.createElement("div"); top.className = "dtop";
+[labF, lab, acts, $("#docMsg")].forEach(function (el) { if (el) top.appendChild(el); });
+pick.parentNode.insertBefore(top, pick.nextSibling);
+var st = document.createElement("style"); st.textContent = ".dtop{display:grid;gap:10px;padding:12px;border:2px solid var(--navy2);border-radius:10px;background:var(--card)}.dtop .acts{margin-top:0}.dform>.pv{position:static;margin:2px 0 6px}"; document.head.appendChild(st);
+var mq = window.matchMedia("(max-width:900px)");
+function place() { if (mq.matches) { if (pv.parentNode !== df) df.insertBefore(pv, top.nextSibling); } else if (pv.parentNode !== grid) grid.appendChild(pv); }
+place(); if (mq.addEventListener) mq.addEventListener("change", place); else mq.addListener(place);
+})();
 
 var ERR = {
 key: "접속 코드가 맞지 않아요.",
