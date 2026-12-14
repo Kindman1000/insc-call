@@ -150,7 +150,7 @@ if (!p) return null;
 var seen = {}, out = [];
 I.dayEvents(p, I.evDate).forEach(function (e) {
 I.splitPieces(e.s).forEach(function (piece) {
-if (I.noDocs && I.noDocs(piece)) return; /* (신규) 말고 괄호 메모가 붙은 일정은 서류 작업 없음 */
+if (I.noDocs && I.noDocs(piece, I.evDate)) return; /* (신규) 말고 괄호 메모가 붙은 일정은 서류 작업 없음 */
 var id = I.matchPiece(piece), s = id && I.byId[id];
 if (s && !seen[id] && !(I.isSkip && I.isSkip(id))) { seen[id] = 1; out.push(s); }
 });
