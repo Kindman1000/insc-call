@@ -74,7 +74,7 @@ dlg.innerHTML = '<div class="dhead"><h3 id="smsT">다음 방문 문자</h3><butt
 '<p class="mute small" style="margin:0">문자 앱이 열리면 내용과 번호를 확인한 뒤 직접 전송을 눌러 주세요. 휴대폰에서만 열려요.</p></div>';
 document.body.appendChild(dlg);
 var auto = true;
-function warn(t) { $("#smsMsg").textContent = t; }
+function warn(t) { $("#smsMsg").style.color = ""; $("#smsMsg").textContent = t; }
 function num() { return $("#smsTo").value.replace(/\D/g, ""); }
 function link() {
 var n = num(), b = encodeURIComponent($("#smsBody").value);
@@ -95,7 +95,7 @@ $("#smsClose").addEventListener("click", function () { dlg.close(); });
 $("#smsGo").addEventListener("click", function (e) {
 var n = num();
 if (!/^01\d{8,9}$/.test(n)) { e.preventDefault(); warn("휴대폰 번호(010 등)를 넣어 주세요. 지역번호로는 문자를 보내지 않아요."); $("#smsTo").focus(); return; }
-if (!$("#smsBody").value.trim()) { e.preventDefault(); warn("방문일을 골라 주세요."); return; } markSent($("#smsDate").value);
+if (!$("#smsBody").value.trim()) { e.preventDefault(); warn("방문일을 골라 주세요."); return; } markSent($("#smsDate").value); doneMark($("#smsDate").value, smsCur); warn(""); $("#smsMsg").style.color = "#1a7f37"; $("#smsMsg").textContent = "✓ 방문연락 완료로 표시했어요";
 });
 $("#smsCopy").addEventListener("click", function () {
 var t = $("#smsBody").value;
@@ -107,7 +107,7 @@ var s = I.byId[id];
 if (!s) return;
 auto = true;
 var nv = fixed ? { d: after, who: "" } : nextVisit(id, after);
-$("#smsT").textContent = s.name + " · 방문연락";
+$("#smsT").textContent = s.name + " · 방문연락"; smsCur = id;
 var ps = mobiles(s.contact);
 $("#smsTo").value = ps.length ? fmt(ps[0]) : "";
 $("#smsPh").innerHTML = ps.length > 1 ? ps.map(function (n) { return '<button type="button" class="btn sm" data-n="' + n + '">' + esc(fmtL(s.contact, n)) + "</button>"; }).join("") : "";
@@ -129,6 +129,7 @@ dlg.showModal();
 }
 
 /* 방문 카드·매장 창에 버튼(또는 문자 안 보내는 이유) 달기 */
+var smsCur = null;
 function addBtns(root) {
 [].slice.call(root.querySelectorAll(".acts")).forEach(function (a) {
 var doc = a.querySelector("[data-doc]"), id = a.dataset.sid || (doc && doc.dataset.doc);
@@ -157,7 +158,7 @@ open(b.dataset.sms, inVisits ? I.evDate : ymd(new Date()), inVisits);
 /* ── 방문 일정 화면: 다음 일정 매장에 방문연락 한꺼번에 ── */
 function nextWork(from) { var d = pd(from); do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6); return ymd(d); }
 var bc2 = document.createElement("style");
-bc2.textContent = "#smsBDlg{width:min(640px,96vw)}#smsBDlg .dbody{display:grid;gap:12px}#smsBDlg textarea{min-height:130px;resize:vertical;line-height:1.5}.srow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}.srow b{font-size:15px}.srow .acts{margin-top:0}.srow select{width:auto}.sbns{display:grid;gap:4px}.sbn{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}.sbn input{width:20px;height:20px;margin:0;flex:none}.srow a.off{opacity:.45}.srow.done{opacity:.55}.srow .sst{font-size:13px;color:#1a7f37}.sbck{display:flex;gap:8px;align-items:center;cursor:pointer}.sbck input{width:22px;height:22px;margin:0;flex:none}.srow .sbfix{background:#fff!important;border-color:#d93025!important;color:#d93025!important}#sbAll{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}";
+bc2.textContent = "#smsBDlg{width:min(640px,96vw)}#smsBDlg .dbody{display:grid;gap:12px}#smsBDlg textarea{min-height:130px;resize:vertical;line-height:1.5}.srow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}.srow b{font-size:15px}.srow .acts{margin-top:0}.srow select{width:auto}.sbns{display:grid;gap:4px}.sbn{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}.sbn input{width:20px;height:20px;margin:0;flex:none}.srow a.off{opacity:.45}.srow.done{background:#e6f4ea;border-color:#1a7f37;color:#111}.srow.done b{color:#111}.srow .sst{font-weight:700}.smsok{grid-column:2;font-size:13px;font-weight:700;color:#1a7f37}.srow .sst{font-size:13px;color:#1a7f37}.sbck{display:flex;gap:8px;align-items:center;cursor:pointer}.sbck input{width:22px;height:22px;margin:0;flex:none}.srow .sbfix{background:#fff!important;border-color:#d93025!important;color:#d93025!important}#sbAll{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}";
 document.head.appendChild(bc2);
 var bd = document.createElement("dialog");
 bd.id = "smsBDlg";
@@ -187,20 +188,20 @@ var fix = '<button type="button" class="btn sm sbfix" data-fix="' + esc(s.id) + 
 if (w) return '<div class="srow" data-id="' + esc(s.id) + '"><b>' + esc(s.name) + '</b><span class="smsno">방문연락 X · ' + esc(w) + '</span><div class="acts">' + fix + '</div></div>';
 okN++;
 var num = ps.length > 1 ? '<div class="sbns">' + ps.map(function (n) { return '<label class="sbn"><input type="checkbox" data-n="' + n + '"' + (sbNOff[s.id + "|" + n] ? '' : ' checked') + ' aria-label="' + esc(s.name) + ' ' + esc(fmt(n)) + '">' + esc(fmtL(s.contact, n)) + '</label>'; }).join("") + '</div>' : '<span>' + esc(fmtL(s.contact, ps[0])) + '</span>';
-var dn = sbDone[s.id];
-return '<div class="srow' + (dn ? ' done' : '') + '" data-id="' + esc(s.id) + '"><label class="sbck"><input type="checkbox" data-ck' + (sbOff[s.id] ? '' : ' checked') + ' aria-label="' + esc(s.name) + ' 선택"><b>' + esc(s.name) + '</b></label><div class="acts">' + num + '<a class="btn org sm" data-sb="' + ps[0] + '">문자 보내기</a>' + fix + '</div><div class="sst">' + (dn ? "문자 앱을 열었어요 ✓" : "") + '</div></div>';
+var dn = doneAt(dt, s.id);
+return '<div class="srow' + (dn ? ' done' : '') + '" data-id="' + esc(s.id) + '"><label class="sbck"><input type="checkbox" data-ck' + ((sbOff[s.id] != null ? sbOff[s.id] : !!dn) ? '' : ' checked') + ' aria-label="' + esc(s.name) + ' 선택"><b>' + esc(s.name) + '</b></label><div class="acts">' + num + '<a class="btn org sm" data-sb="' + ps[0] + '">문자 보내기</a>' + fix + '</div><div class="sst">' + (dn ? "✓ 방문연락 완료 · " + dn : "") + '</div></div>';
 }).join("") || '<div class="empty">' + (p ? "이 날 매장 정보와 연결된 일정이 없어요. 위에서 날짜를 바꿔 보세요." : "먼저 방문 일정 화면에서 이름을 골라 주세요.") + '</div>';
 sbLinks();
 }
 $("#sbDate").addEventListener("change", function () { var dt = this.value; if (dt) $("#sbMon").value = (pd(dt).getMonth() + 1) + "월"; sbFill(); sbList(); });
 $("#sbMon").addEventListener("input", sbFill);
 $("#sbBody").addEventListener("input", function () { sbAuto = false; sbLinks(); });
-$("#sbList").addEventListener("change", function (e) { var t = e.target; if (t.dataset.n != null) { var r = t.closest(".srow"); sbNOff[r.dataset.id + "|" + t.dataset.n] = !t.checked; } if (t.tagName === "SELECT" || t.dataset.ck != null || t.dataset.n != null) sbLinks(); }); $("#sbCkAll").addEventListener("change", function () { var v = this.checked; [].forEach.call($("#sbList").querySelectorAll("input[data-ck]"), function (c) { c.checked = v; }); sbLinks(); }); $("#sbSend").addEventListener("click", function (e) { if (!$("#sbBody").value.trim()) { e.preventDefault(); I.toast && I.toast("방문일을 골라 주세요."); return; } if (!sbNums().length) { e.preventDefault(); I.toast && I.toast("보낼 매장을 골라 주세요."); return; } markSent($("#sbDate").value); [].forEach.call($("#sbList").querySelectorAll(".srow"), function (r) { var c = r.querySelector("input[data-ck]"); if (c && c.checked && rowNums(r).length) { sbDone[r.dataset.id] = 1; r.classList.add("done"); r.querySelector(".sst").textContent = "문자 앱을 열었어요 ✓"; } }); });
+$("#sbList").addEventListener("change", function (e) { var t = e.target; if (t.dataset.n != null) { var r = t.closest(".srow"); sbNOff[r.dataset.id + "|" + t.dataset.n] = !t.checked; } if (t.tagName === "SELECT" || t.dataset.ck != null || t.dataset.n != null) sbLinks(); }); $("#sbCkAll").addEventListener("change", function () { var v = this.checked; [].forEach.call($("#sbList").querySelectorAll("input[data-ck]"), function (c) { c.checked = v; }); sbLinks(); }); $("#sbSend").addEventListener("click", function (e) { if (!$("#sbBody").value.trim()) { e.preventDefault(); I.toast && I.toast("방문일을 골라 주세요."); return; } if (!sbNums().length) { e.preventDefault(); I.toast && I.toast("보낼 매장을 골라 주세요."); return; } markSent($("#sbDate").value); [].forEach.call($("#sbList").querySelectorAll(".srow"), function (r) { var c = r.querySelector("input[data-ck]"); if (c && c.checked && rowNums(r).length) { doneMark($("#sbDate").value, r.dataset.id); r.classList.add("done"); r.querySelector(".sst").textContent = "✓ 방문연락 완료 · " + doneAt($("#sbDate").value, r.dataset.id); } }); });
 $("#sbList").addEventListener("click", function (e) {
 var a = e.target.closest("a[data-sb]"); if (!a) return;
 if (a.classList.contains("off")) { e.preventDefault(); I.toast && I.toast("보낼 번호를 하나 이상 체크해 주세요."); return; }
 if (!$("#sbBody").value.trim()) { e.preventDefault(); I.toast && I.toast("방문일을 골라 주세요."); return; }
-markSent($("#sbDate").value); var r = a.closest(".srow"); sbDone[r.dataset.id] = 1; r.classList.add("done"); r.querySelector(".sst").textContent = "문자 앱을 열었어요 ✓";
+markSent($("#sbDate").value); var r = a.closest(".srow"); doneMark($("#sbDate").value, r.dataset.id); r.classList.add("done"); r.querySelector(".sst").textContent = "✓ 방문연락 완료 · " + doneAt($("#sbDate").value, r.dataset.id);
 });
 /* 번호 수정: 시트 '연락처' 칸을 바로 고침 */
 $("#sbList").addEventListener("change", function (e) { var c = e.target; if (c.dataset && c.dataset.ck != null) { var r = c.closest(".srow"); if (r) sbOff[r.dataset.id] = !c.checked; } });
@@ -225,6 +226,12 @@ var sbBtn = document.createElement("button");
 sbBtn.className = "btn org sm"; sbBtn.id = "sbOpen"; sbBtn.type = "button"; sbBtn.textContent = "방문연락";
 var sbBar = $("#v-today .bar"), bO2 = $("#bOpen");
 if (bO2 && bO2.parentNode) bO2.parentNode.insertBefore(sbBtn, bO2.nextSibling); else if (sbBar) sbBar.appendChild(sbBtn);
+/* 방문연락 완료 기록 (매장·방문일별, 이 기기에 저장) */
+var DK = "insc_smsDone"; function dGet() { try { return JSON.parse(localStorage.getItem(DK) || "[]"); } catch (e) { return []; } }
+function doneAt(dt, id) { var k = dt + "|" + id + "|", x = dGet().filter(function (v) { return v.indexOf(k) === 0; }).pop(); return x ? x.slice(k.length) : ""; }
+function doneMark(dt, id) { if (!dt || !id) return; var lim = ymd(new Date(Date.now() - 60 * 864e5)), now = new Date(), t = (now.getMonth() + 1) + "/" + now.getDate() + " " + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), l = dGet().filter(function (v) { return v.slice(0, 10) >= lim && v.indexOf(dt + "|" + id + "|") !== 0; }); l.push(dt + "|" + id + "|" + t); try { localStorage.setItem(DK, JSON.stringify(l)); } catch (e) {} cardDeco(); }
+function cardDeco() { var v = $("#visits"); if (!v || !I.evDate) return; [].forEach.call(v.querySelectorAll(".visit"), function (c) { var a = c.querySelector(".acts[data-sid]"), h = c.querySelector("h3"); if (!a || !h) return; var t = doneAt(I.evDate, a.dataset.sid), el = c.querySelector(".smsok"); if (!t) { if (el) el.remove(); return; } if (!el) { el = document.createElement("div"); el.className = "smsok"; h.parentNode.insertBefore(el, h.nextSibling); } el.textContent = "✓ 방문연락 완료 · " + t; }); }
+(function () { var v = $("#visits"); if (v) { cardDeco(); new MutationObserver(function (m) { if (m.some(function (x) { return [].some.call(x.addedNodes, function (n) { return n.classList && n.classList.contains("visit"); }); })) cardDeco(); }).observe(v, { childList: true }); } })();
 /* 다음 일정 방문연락을 아직 안 돌렸으면 버튼에 표시 (그 날짜에 한 곳이라도 보내면 꺼짐) */ var SK = "insc_smsSent"; function sentGet() { try { return JSON.parse(localStorage.getItem(SK) || "[]"); } catch (e) { return []; } } function markSent(dt) { if (!dt) return; var k = (I.person || "") + "|" + dt, lim = ymd(new Date(Date.now() - 60 * 864e5)), l = sentGet().filter(function (x) { return x.slice(-10) >= lim; }); if (l.indexOf(k) < 0) l.push(k); try { localStorage.setItem(SK, JSON.stringify(l)); } catch (e) {} badge(); } function badge() { var dt = nextWork(ymd(new Date())), p = (I.people || []).find(function (x) { return x.key === I.person; }), need = false; if (p && sentGet().indexOf(I.person + "|" + dt) < 0) { var seen = {}; I.dayEvents(p, dt).forEach(function (ev) { I.splitPieces(ev.s).forEach(function (pc) { var id = I.matchPiece(pc), s = id && I.byId[id]; if (s && !seen[id]) { seen[id] = 1; if (!why(s)) need = true; } }); }); } sbBtn.classList.toggle("smsneed", need); var d = pd(dt); sbBtn.textContent = need ? "방문연락 · " + (d.getMonth() + 1) + "/" + d.getDate() + " 안 보냄" : "방문연락"; } var bc3 = document.createElement("style"); bc3.textContent = ".btn.smsneed{background:#d93025!important;border-color:#d93025!important;color:#fff!important;font-weight:700}"; document.head.appendChild(bc3); var vis = $("#visits"); if (vis) new MutationObserver(function () { try { badge(); } catch (e) {} }).observe(vis, { childList: true }); document.addEventListener("visibilitychange", function () { if (!document.hidden) try { badge(); } catch (e) {} }); setTimeout(function () { try { badge(); } catch (e) {} }, 1500); sbBtn.addEventListener("click", function () {
 var dt = nextWork(ymd(new Date()));
 sbAuto = true; $("#sbDate").value = dt; $("#sbMon").value = (pd(dt).getMonth() + 1) + "월";
