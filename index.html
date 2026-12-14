@@ -113,7 +113,7 @@ legend{font-weight:700;color:var(--ink);padding:0 6px}
 
 <section class="view" id="v-today">
   <div class="bar"><h2 id="todayTitle">방문 일정</h2>
-    <a class="mybox" id="myBox" href="https://mybox.naver.com/" target="_blank" rel="noopener" aria-label="네이버 MYBOX 열기"><b>N</b>MYBOX</a>
+    <a class="mybox" id="myBox" href="https://app.mybox.naver.com/" target="_blank" rel="noopener" aria-label="네이버 MYBOX 열기"><b>N</b>MYBOX</a>
     <div class="datebar"><button class="btn sm" id="dPrev" aria-label="전날">‹</button><input type="date" id="dPick"><button class="btn sm" id="dNext" aria-label="다음날">›</button><button class="btn sm" id="dToday">오늘</button></div>
   </div>
   <div class="people" id="people" style="margin-bottom:14px"></div>
@@ -537,6 +537,6 @@ async function loadWeb(fresh){
 }
 </script>
 <script src="q.js?v=1214f"></script><script src="mail.js?v=1214k"></script><script src="photo.js?v=1214f"></script><script src="sms.js?v=1214j"></script><script src="edit.js?v=1214n"></script><script src="docs.js?v=1214p"></script><script src="swipe.js"></script><script>/* 뒤로가기: 열린 창 닫기, 다른 탭이면 방문 일정으로 */(function(){var sy=0;function top(){var d=document.querySelectorAll("dialog[open]");return d[d.length-1]}function cur(){var t=document.querySelector("#tabs button[aria-selected=true]");return t&&t.dataset.v}function need(){return !!top()||cur()!=="today"}function arm(){setTimeout(function(){if(need()&&!(history.state&&history.state.insg))history.pushState({insg:1},"")},350)}document.addEventListener("click",function(){if(cur()==="today"&&!top())sy=window.scrollY;arm()},true);document.addEventListener("touchend",arm,true);addEventListener("popstate",function(){var d=top();if(d){if(d.dispatchEvent(new Event("cancel",{cancelable:true})))d.close()}else if(cur()!=="today"){var b=document.querySelector("#tabs button[data-v=today]");if(b){b.click();setTimeout(function(){window.scrollTo(0,sy)},30)}}else return;if(need())history.pushState({insg:1},"")})})();</script> <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
-<script>document.getElementById("myBox").addEventListener("click",ev=>{const ua=navigator.userAgent,web="https://mybox.naver.com/";if(/Android/i.test(ua)){ev.preventDefault();location.href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.nhn.android.ndrive;S.browser_fallback_url="+encodeURIComponent(web)+";end"}});</script>
+<script>document.getElementById("myBox").addEventListener("click",ev=>{const ua=navigator.userAgent,web="https://app.mybox.naver.com/";ev.preventDefault();if(/Android/i.test(ua)){location.href="intent://app.mybox.naver.com/#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;S.browser_fallback_url="+encodeURIComponent(web)+";end";return}location.href=web});</script>
 </body>
 </html>
