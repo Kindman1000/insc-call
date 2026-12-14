@@ -164,13 +164,13 @@ var m = r.s.email;
 return '<div class="brow' + (certGaps(r.s).length ? ' gap' : '') + (isSent(r) ? ' sent' : '') + '"><input type="checkbox" data-i="' + i + '"' + (r.on ? " checked" : "") + ' aria-label="' + esc(r.s.name) + ' 선택">' +
 '<div><b>' + esc(r.s.name) + '</b>' + (isSent(r) ? '<span class="bsent">✓ 증명서 발송 완료</span>' : '') + '<span class="mute small">' + (r.s.trade.bizName ? "증명서 + 명세서" : "증명서만 (명세서 정보 없음)") + '</span>' + (function (g) { return g.length ? '<span class="bmiss">⚠ 증명서 빈칸: ' + esc(g.join(", ")) + '</span><button type="button" class="btn sm bfix" data-edit="' + esc(r.s.id) + '">✏ 매장 정보 채우기</button>' : ""; })(certGaps(r.s)) + '</div>' +
 '<input class="bm" data-m="' + i + '" value="' + esc(m) + '" placeholder="이메일 없음 — 시트 W열에 적어 주세요" inputmode="email" autocomplete="off">' +
-'<div class="bs ' + (r.cls || "") + '" id="bs' + i + '">' + esc(r.st || "") + '</div>' + (r.pv ? '<div class="bpv"><div class="pvbox">' + r.pv + '</div></div>' : '') + '</div>';
+'<div class="bs ' + (r.cls || "") + '" id="bs' + i + '">' + esc(r.st || "") + '</div>' + (r.pv && r.pv.length ? '<div class="bpv">' + r.pv.map(function (h) { return '<div class="pvbox">' + h + '</div>'; }).join("") + '</div>' : '') + '</div>';
 }).join("") || '<div class="empty">이 날 매장 정보와 연결된 일정이 없어요.</div>';
 fitB();
 }
 /* 매장별 소독증명서 미리보기 */
-var bpvCss = document.createElement("style"); bpvCss.textContent = ".brow .bpv{grid-column:2;margin-top:6px}.brow .bpv .pvbox{max-width:360px;box-shadow:0 1px 8px #0003}"; document.head.appendChild(bpvCss);
-function certPv(s) { try { I.startDoc(s.id, I.evDate); $("#kCert").checked = true; $("#kTrade").checked = false; return I.pages(I.collect())[0] || ""; } catch (e) { return ""; } }
+var bpvCss = document.createElement("style"); bpvCss.textContent = ".brow .bpv{grid-column:2;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}.brow .bpv .pvbox{max-width:360px;flex:1 1 160px;box-shadow:0 1px 8px #0003}"; document.head.appendChild(bpvCss);
+function certPv(s) { try { I.startDoc(s.id, I.evDate); $("#kCert").checked = true; /* 거래명세서 정보가 있는 매장은 명세서도 함께 (startDoc이 자동으로 체크) */ return I.pages(I.collect()).filter(Boolean); } catch (e) { return []; } }
 function fitB() { [].forEach.call($("#bList").querySelectorAll(".bpv .pvbox"), function (b) { var a = b.firstElementChild; if (a && b.clientWidth) a.style.transform = "scale(" + (b.clientWidth / 794) + ")"; }); }
 if (window.ResizeObserver) new ResizeObserver(fitB).observe($("#bList"));
 
