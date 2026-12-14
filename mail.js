@@ -153,9 +153,15 @@ var m = r.s.email;
 return '<div class="brow' + (certGaps(r.s).length ? ' gap' : '') + (isSent(r) ? ' sent' : '') + '"><input type="checkbox" data-i="' + i + '"' + (r.on ? " checked" : "") + ' aria-label="' + esc(r.s.name) + ' 선택">' +
 '<div><b>' + esc(r.s.name) + '</b>' + (isSent(r) ? '<span class="bsent">✓ 증명서 발송 완료</span>' : '') + '<span class="mute small">' + (r.s.trade.bizName ? "증명서 + 명세서" : "증명서만 (명세서 정보 없음)") + '</span>' + (function (g) { return g.length ? '<span class="bmiss">⚠ 증명서 빈칸: ' + esc(g.join(", ")) + '</span><button type="button" class="btn sm bfix" data-edit="' + esc(r.s.id) + '">✏ 매장 정보 채우기</button>' : ""; })(certGaps(r.s)) + '</div>' +
 '<input class="bm" data-m="' + i + '" value="' + esc(m) + '" placeholder="이메일 없음 — 시트 W열에 적어 주세요" inputmode="email" autocomplete="off">' +
-'<div class="bs ' + (r.cls || "") + '" id="bs' + i + '">' + esc(r.st || "") + '</div></div>';
+'<div class="bs ' + (r.cls || "") + '" id="bs' + i + '">' + esc(r.st || "") + '</div>' + (r.pv ? '<div class="bpv"><div class="pvbox">' + r.pv + '</div></div>' : '') + '</div>';
 }).join("") || '<div class="empty">이 날 매장 정보와 연결된 일정이 없어요.</div>';
+fitB();
 }
+/* 매장별 소독증명서 미리보기 */
+var bpvCss = document.createElement("style"); bpvCss.textContent = ".brow .bpv{grid-column:2;margin-top:6px}.brow .bpv .pvbox{max-width:360px;box-shadow:0 1px 8px #0003}"; document.head.appendChild(bpvCss);
+function certPv(s) { try { I.startDoc(s.id, I.evDate); $("#kCert").checked = true; $("#kTrade").checked = false; return I.pages(I.collect())[0] || ""; } catch (e) { return ""; } }
+function fitB() { [].forEach.call($("#bList").querySelectorAll(".bpv .pvbox"), function (b) { var a = b.firstElementChild; if (a && b.clientWidth) a.style.transform = "scale(" + (b.clientWidth / 794) + ")"; }); }
+if (window.ResizeObserver) new ResizeObserver(fitB).observe($("#bList"));
 
 $("#bList").addEventListener("change", function (e) {
 var t = e.target;
@@ -167,12 +173,12 @@ $("#bAll").addEventListener("change", function (e) { rows.forEach(function (r) {
 open.addEventListener("click", function () {
 var d = dayStores();
 if (!d) { if (I.toast) I.toast("먼저 이름을 골라 주세요."); return; }
-rows = d.list.map(function (s) { return { s: s, on: true, st: "", cls: "" }; });
+rows = d.list.map(function (s) { return { s: s, on: true, st: "", cls: "", pv: certPv(s) }; });
 var dt = I.evDate.split("-");
 $("#bTitle").textContent = d.p.name + " · " + (+dt[1]) + "월 " + (+dt[2]) + "일 서류 (" + rows.length + "곳)";
 var gapN = rows.filter(function (r) { return certGaps(r.s).length; }).length; $("#bMsg").innerHTML = gapN ? '<span class="bmiss">⚠ 소독증명서 정보가 부족한 매장 ' + gapN + '곳 (빨간 칸 확인)</span>' : ""; $("#bAll").checked = true;
 render();
-dlg.showModal();
+dlg.showModal(); fitB();
 });
 
 function setSt(i, t, cls) { rows[i].st = t; rows[i].cls = cls || ""; var el = $("#bs" + i); if (el) { el.textContent = t; el.className = "bs " + (cls || ""); } }
