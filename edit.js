@@ -179,6 +179,8 @@ nb.type = "button"; nb.className = "btn sm"; nb.id = "newStore"; nb.textContent 
 var after = $("#sbOpen") || $("#bOpen"), bar = $("#v-today .bar");
 if (after && after.parentNode) after.parentNode.insertBefore(nb, after.nextSibling); else if (bar) bar.appendChild(nb);
 nb.addEventListener("click", function () { open(""); });
+/* 소독증명서·방문연락·새 매장 버튼을 날짜 선택칸 밑 한 줄로 */
+(function () { var db = $("#v-today .datebar"); if (!db) return; var row = document.createElement("div"); row.className = "tbtns"; db.parentNode.insertBefore(row, db.nextSibling); ["#bOpen", "#sbOpen", "#newStore"].forEach(function (q) { var b = $(q); if (b) row.appendChild(b); }); var c = document.createElement("style"); c.textContent = "#v-today .tbtns{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}"; document.head.appendChild(c); })();
 [].forEach.call(document.querySelectorAll("#v-stores p.mute"), function (p) { if (/새 매장 추가는/.test(p.textContent)) p.textContent = "매장을 열어 오른쪽 위 '수정'을 누르면 바로 고칠 수 있어요. 새 매장은 방문 일정 화면의 '새 매장' 버튼으로 추가해요."; });
 document.addEventListener("click", function (e) {
 var b = e.target.closest && e.target.closest("[data-edit]"); if (!b || !b.dataset.edit) return;
