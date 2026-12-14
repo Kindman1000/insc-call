@@ -75,6 +75,21 @@ function open(id) {
   dlg.showModal(); load();
 }
 
+/* 사진 크게 보기: 드라이브로 넘어가지 않고 앱 안에서 바로 (계정 선택 창 없음) */
+var lb = document.createElement("dialog"); lb.id = "lbDlg";
+lb.innerHTML = '<button type="button" class="btn sm" id="lbClose">닫기</button><img id="lbImg" alt="서비스리포트 사진">';
+document.body.appendChild(lb);
+var lbc = document.createElement("style"); lbc.textContent = "#lbDlg{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;background:#000;border-radius:0}#lbDlg::backdrop{background:#000}#lbDlg img{width:100%;height:100%;object-fit:contain;display:block}#lbClose{position:fixed;top:12px;right:12px;z-index:2;background:#fff!important;color:#111!important}"; document.head.appendChild(lbc);
+$("#lbClose").addEventListener("click", function () { lb.close(); });
+lb.addEventListener("click", function (e) { if (e.target.id === "lbImg") lb.close(); });
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest('a[href*="drive.google.com/file/d/"]'); if (!a) return;
+  var m = a.getAttribute("href").match(/file[/]d[/]([^/?#]+)/); if (!m) return;
+  e.preventDefault();
+  $("#lbImg").src = "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w2000";
+  lb.showModal();
+}, true);
+
 /* 방문 카드 맨 밑에 버튼 달기 */
 function deco() {
   [].forEach.call(document.querySelectorAll("#visits .visit"), function (v) {
