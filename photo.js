@@ -17,12 +17,12 @@ var rDlg = document.createElement("dialog");
 rDlg.id = "rDlg";
 rDlg.innerHTML = '<div class="dhead"><h3 id="rTitle">서비스리포트</h3><button class="btn sm" id="rClose">닫기</button></div>' +
 '<div class="dbody"><div class="f2"><label class="f">작업일<input type="date" id="rDate"></label><label class="f">앨범에서 고르기 (고르면 바로 올라가요)<input type="file" id="rFile" accept="image/*" multiple></label><input type="file" id="rCam" accept="image/*" capture="environment" hidden></div>' +
-'<div id="rPrev" class="rgrid"></div><div class="acts"><button class="btn org" id="rShot" type="button">📷 촬영</button><button class="btn pri" id="rUp">사진 올리기</button><a class="btn sm" id="rFolder" target="_blank" rel="noopener" hidden>드라이브 폴더 열기</a></div>' +
+'<div id="rPrev" class="rgrid"></div><div class="acts"><button class="btn org" id="rShot" type="button">📷 촬영</button><button class="btn pri" id="rUp">사진 올리기</button><button class="btn sm" id="rCancel" type="button">취소</button><a class="btn sm" id="rFolder" target="_blank" rel="noopener" hidden>드라이브 폴더 열기</a></div>' +
 '<div id="rMsg" class="small"></div><h4 style="margin:16px 0 0">이 매장에 올린 사진</h4><div id="rList" class="rgrid"></div></div>';
 document.body.appendChild(rDlg);
 var rStore = null, rBusy = false, rFiles = [];
-$("#rClose").addEventListener("click", function () { if (!rBusy) rDlg.close(); });
-rDlg.addEventListener("cancel", function (e) { if (rBusy) e.preventDefault(); });
+$("#rClose").addEventListener("click", function () { rDlg.close(); }); /* 올리는 중에 닫아도 올리기는 계속돼요 */
+rDlg.addEventListener("close", function () { if (rBusy && I.toast) I.toast("사진은 계속 올리고 있어요. 끝나면 알려 드릴게요"); });
 function today() { var d = new Date(); return d.getFullYear() + "-" + I.pad(d.getMonth() + 1) + "-" + I.pad(d.getDate()); }
 async function api(body) {
 var c = I.webCfg();
@@ -74,28 +74,29 @@ img.onerror = function () { URL.revokeObjectURL(u); no(new Error("img")); };
 img.src = u;
 });
 }
+$("#rCancel").addEventListener("click", function () { rDlg.close(); });
 $("#rUp").addEventListener("click", async function () {
 var msg = $("#rMsg");
 if (!rStore || rBusy) return;
 if (!rFiles.length) { msg.textContent = "먼저 사진을 골라 주세요."; return; }
-var date = $("#rDate").value || today();
+var date = $("#rDate").value || today(), upStore = rStore, upFiles = rFiles.slice();
 rBusy = true; $("#rUp").disabled = true;
 var done = 0, fail = 0;
 try {
-for (var i = 0; i < rFiles.length; i += 3) {
-var part = rFiles.slice(i, i + 3), imgs = [];
-msg.textContent = "사진 줄이는 중… (" + (i + 1) + "/" + rFiles.length + ")";
+for (var i = 0; i < upFiles.length; i += 3) {
+var part = upFiles.slice(i, i + 3), imgs = [];
+msg.textContent = "사진 줄이는 중… (" + (i + 1) + "/" + upFiles.length + ")";
 for (var k = 0; k < part.length; k++) { try { imgs.push({ data: await shrink(part[k]) }); } catch (e) { fail++; } }
 if (!imgs.length) continue;
-msg.textContent = "올리는 중… (" + Math.min(i + 3, rFiles.length) + "/" + rFiles.length + ")";
-var j = await api({ action: "photo", store: rStore.name, date: date, sender: sender(), images: imgs });
+msg.textContent = "올리는 중… (" + Math.min(i + 3, upFiles.length) + "/" + upFiles.length + ")";
+var j = await api({ action: "photo", store: upStore.name, date: date, sender: sender(), images: imgs });
 done += (j.files || []).length;
 }
 msg.textContent = "올렸어요: " + done + "장" + (fail ? " (읽지 못한 사진 " + fail + "장)" : "");
-if (I.toast && done) I.toast("서비스리포트 사진 " + done + "장을 올렸어요"); if (done && !fail) rDlg.close();
-rFiles = []; $("#rFile").value = ""; $("#rPrev").innerHTML = "";
+if (I.toast && done) I.toast(upStore.name + " 서비스리포트 사진 " + done + "장을 올렸어요"); if (done && !fail && rDlg.open && rStore === upStore) rDlg.close();
+if (rStore === upStore) { rFiles = []; $("#rFile").value = ""; $("#rPrev").innerHTML = ""; }
 loadList();
-} catch (e) { msg.textContent = (e && e.msg) || "올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요."; }
+} catch (e) { msg.textContent = (e && e.msg) || "올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요."; if (I.toast) I.toast(upStore.name + " 사진을 올리지 못했어요. 다시 시도해 주세요."); }
 finally { rBusy = false; $("#rUp").disabled = false; }
 });
 /* 매장 버튼 옆에 "서비스리포트" 버튼 붙이기 */

@@ -99,9 +99,9 @@ msg.textContent = "메일을 보내는 중이에요…";
 var st0 = I.byId[I.D.id];
 var j = await post(c, to, r, (st0 && st0.name) || r.nm);
 if (j.ok) { msg.textContent = "보냈어요: " + to.join(", "); if (I.toast) I.toast("메일을 보냈어요"); }
-else msg.textContent = ERR[j.error] || ("메일을 보내지 못했어요. " + (j.message || "다시 시도해 주세요."));
+else { msg.textContent = ERR[j.error] || ("메일을 보내지 못했어요. " + (j.message || "다시 시도해 주세요.")); if (I.toast) I.toast("메일을 보내지 못했어요: " + msg.textContent); }
 } catch (e) {
-msg.textContent = "메일을 보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+msg.textContent = "메일을 보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요."; if (I.toast) I.toast(msg.textContent);
 } finally { btn.disabled = false; }
 });
 
@@ -122,8 +122,8 @@ dlg.innerHTML = '<div class="dhead"><h3 id="bTitle">하루치 서류</h3><button
 '<div id="bList"></div><div id="bMsg" class="small"></div>' +
 '<div class="acts"><button class="btn pri" id="bSend">선택한 곳 메일 보내기</button><button class="btn org" id="bSave">선택한 곳 PDF 저장</button></div></div>';
 document.body.appendChild(dlg);
-$("#bClose").addEventListener("click", function () { if (!busy) dlg.close(); });
-dlg.addEventListener("cancel", function (e) { if (busy) e.preventDefault(); });
+$("#bClose").addEventListener("click", function () { dlg.close(); }); /* 보내는 중에 닫아도 발송은 계속돼요 */
+dlg.addEventListener("close", function () { if (busy && I.toast) I.toast("서류는 계속 보내고 있어요. 끝나면 알려 드릴게요"); });
 
 var open = document.createElement("button");
 open.className = "btn org sm";
@@ -172,6 +172,7 @@ $("#bAll").addEventListener("change", function (e) { rows.forEach(function (r) {
 
 open.addEventListener("click", function () {
 var d = dayStores();
+if (busy) { dlg.showModal(); return; } /* 보내는 중이면 진행 상황 그대로 다시 열기 */
 if (!d) { if (I.toast) I.toast("먼저 이름을 골라 주세요."); return; }
 rows = d.list.map(function (s) { return { s: s, on: true, st: "", cls: "", pv: certPv(s) }; });
 var dt = I.evDate.split("-");
@@ -211,7 +212,7 @@ msg.textContent = "메일 주소가 없는 곳 " + bad.length + "곳은 체크�
 if (!confirm("보내는 사람: " + (sender() || "-") + "\n" + pick.length + "곳에 서류를 메일로 보낼까요?\n\n" + pick.map(function (i) { return "· " + rows[i].s.name + " → " + mails(rows[i].s.email).join(", "); }).join("\n"))) return;
 }
 busy = true;
-[].forEach.call(dlg.querySelectorAll("button,input"), function (b) { b.disabled = true; });
+[].forEach.call(dlg.querySelectorAll("button,input"), function (b) { b.disabled = true; }); $("#bClose").disabled = false;
 var ok = 0, fail = 0;
 for (var k = 0; k < pick.length; k++) {
 var i = pick[k], r = rows[i];
@@ -239,7 +240,7 @@ busy = false;
 [].forEach.call(dlg.querySelectorAll("button,input"), function (b) { b.disabled = false; });
 [].forEach.call(dlg.querySelectorAll("#bList input[type=checkbox]"), function (b) { b.checked = rows[+b.dataset.i].on; });
 msg.textContent = "끝났어요: 성공 " + ok + "곳" + (fail ? ", 실패 " + fail + "곳 (빨간 글씨 확인)" : "") + ".";
-if (I.toast && ok) I.toast(mode === "send" ? ok + "곳에 메일을 보냈어요" : ok + "곳 PDF를 저장했어요");
+if (I.toast && (ok || fail)) I.toast((mode === "send" ? ok + "곳에 메일을 보냈어요" : ok + "곳 PDF를 저장했어요") + (fail ? " · 실패 " + fail + "곳" : ""));
 }
 $("#bSend").addEventListener("click", function () { run("send"); });
 $("#bSave").addEventListener("click", function () { run("save"); });
