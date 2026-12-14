@@ -126,11 +126,23 @@ dlg.addEventListener("close", function () { if (busy && I.toast) I.toast("서류
 var open = document.createElement("button");
 open.className = "btn org sm";
 open.id = "bOpen";
-open.textContent = "이 날 서류 한꺼번에";
+open.textContent = "소독증명서";
 var bar = $("#v-today .bar");
 if (bar) bar.appendChild(open);
 
 var rows = [], busy = false;
+/* 버튼에 그 날 소독증명서 발송 상태 표시 */
+function certBadge() {
+var d = dayStores(), ids = d ? d.list : [], tod = new Date().toLocaleDateString("sv-SE");
+var dn = ids.filter(function (s) { try { return typeof docState === "function" && docState(s, I.evDate).mail; } catch (e) { return false; } }).length;
+var st = !ids.length ? "" : dn >= ids.length ? "ok" : dn ? "part" : I.evDate <= tod ? "need" : "";
+open.classList.toggle("certok", st === "ok"); open.classList.toggle("certneed", st === "need" || st === "part");
+open.textContent = st === "ok" ? "소독증명서 · 완료 ✓" : st === "part" ? "소독증명서 · " + dn + "/" + ids.length + "곳 보냄" : st === "need" ? "소독증명서 · " + ids.length + "곳 미발송" : "소독증명서";
+}
+(function () { var c = document.createElement("style"); c.textContent = ".btn.certok{background:#1a7f37!important;border-color:#1a7f37!important;color:#fff!important;font-weight:700}.btn.certneed{background:#d93025!important;border-color:#d93025!important;color:#fff!important;font-weight:700}"; document.head.appendChild(c);
+var v = $("#visits"); if (v) new MutationObserver(function () { try { certBadge(); } catch (e) {} }).observe(v, { childList: true });
+document.addEventListener("visibilitychange", function () { if (!document.hidden) try { certBadge(); } catch (e) {} });
+setTimeout(function () { try { certBadge(); } catch (e) {} }, 1500); })();
 
 function dayStores() {
 var p = I.people.find(function (x) { return x.key === I.person; });
