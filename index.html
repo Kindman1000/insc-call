@@ -276,7 +276,7 @@ function matchPiece(p){
   let best=null;for(const [k,id] of keys)if(k.includes(n)&&(!best||k.length<best[0].length))best=[k,id];
   return best?best[1]:null;
 }
-function pieceNotes(t){return (String(t).match(/[(（][^()（）]*[)）]/g)||[]).map(x=>x.slice(1,-1).trim()).filter(Boolean)}function noDocs(t){const n=pieceNotes(t);return n.length>0&&n.some(x=>x.replace(/\s/g,"")!=="신규")}
+function pieceNotes(t){return (String(t).match(/[(（][^()（）]*[)）]/g)||[]).map(x=>x.slice(1,-1).trim()).filter(Boolean)}function noteOk(x){x=x.replace(/\s/g,"");if(x==="신규")return true;const m=x.match(/^(\d+)\/(\d+)$/);return !!(m&&+m[1]===+m[2])}function noDocs(t){const n=pieceNotes(t);return n.length>0&&n.some(x=>!noteOk(x))}
 function splitPieces(t){const out=[];let cur="",depth=0;for(const ch of String(t)){if(ch==="("||ch==="（")depth++;if(ch===")"||ch==="）")depth=Math.max(0,depth-1);if(depth===0&&/[,，\n/]/.test(ch)&&!(ch==="/"&&/\d$/.test(cur))){if(cur.trim())out.push(cur.trim());cur=""}else cur+=ch}if(cur.trim())out.push(cur.trim());return out}
 let sLimit=60;
 function renderStores(){
