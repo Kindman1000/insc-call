@@ -34,6 +34,16 @@ if (j.error === "key") throw { msg: "접속 코드가 맞지 않아요." };
 if (!j.ok) throw { msg: j.message ? "실패: " + j.message : "서버에서 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요." }; if (body.action === "photo" && I.markDone) I.markDone("rep", body.date, body.store);
 return j;
 }
+async function apiQ(body, label, meta) {
+var c = I.webCfg();
+if (!I.ONWEB || !c) throw { msg: "사진 올리기는 kindman1000.github.io 주소의 현장용 페이지에서 접속 코드를 넣은 뒤에 돼요." };
+body.key = c.key;
+var j = I.qSend ? await I.qSend(c.api, body, label, meta) : await fetch(c.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return { error: "bad" }; }); });
+if (j.error === "key") throw { msg: "접속 코드가 맞지 않아요." };
+if (!j.ok) throw { msg: j.message ? "실패: " + j.message : "서버에서 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
+if (I.markDone) I.markDone("rep", body.date, body.store);
+return j;
+}
 function thumb(f) {
 return '<div class="rph"><button type="button" class="rdel" data-del="' + esc(f.id) + '" data-dd="' + esc(f.date || '') + '" aria-label="' + esc(f.name) + ' 삭제">삭제</button><a href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view" target="_blank" rel="noopener"><img loading="lazy" alt="' + esc(f.name) + '" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400"><span>' + esc(f.date || f.name) + '</span></a></div>';
 }
@@ -81,23 +91,26 @@ if (!rStore || rBusy) return;
 if (!rFiles.length) { msg.textContent = "먼저 사진을 골라 주세요."; return; }
 var date = $("#rDate").value || today(), upStore = rStore, upFiles = rFiles.slice();
 rBusy = true; $("#rUp").disabled = true;
-var done = 0, fail = 0;
-try {
+var done = 0, fail = 0, fail2 = 0, lastErr = null, sends = [], wl = null;
+try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (x) { wl = x; }).catch(function () {});
 for (var i = 0; i < upFiles.length; i += 3) {
 var part = upFiles.slice(i, i + 3), imgs = [];
 msg.textContent = "사진 줄이는 중… (" + (i + 1) + "/" + upFiles.length + ")";
 for (var k = 0; k < part.length; k++) { try { imgs.push({ data: await shrink(part[k]) }); } catch (e) { fail++; } }
 if (!imgs.length) continue;
-msg.textContent = "올리는 중… (" + Math.min(i + 3, upFiles.length) + "/" + upFiles.length + ")";
-var j = await api({ action: "photo", store: upStore.name, date: date, sender: sender(), images: imgs });
-done += (j.files || []).length;
+msg.textContent = "올릴 준비 중… (" + Math.min(i + 3, upFiles.length) + "/" + upFiles.length + ") 잠시 화면을 켜 두세요";
+sends.push(apiQ({ action: "photo", store: upStore.name, date: date, sender: sender(), images: imgs }, upStore.name + " 사진", { k: "rep", d: date, n: upStore.name }).then(function (j) { done += (j.files || []).length; }, function (er) { fail2++; lastErr = er; }));
 }
-msg.textContent = "올렸어요: " + done + "장" + (fail ? " (읽지 못한 사진 " + fail + "장)" : "");
+if (wl) { wl.release(); wl = null; }
+msg.textContent = "올리는 중… (이제 앱을 나가거나 화면을 꺼도 끝까지 올려요)";
+await Promise.all(sends);
+if (!done && lastErr) throw lastErr;
+msg.textContent = "올렸어요: " + done + "장" + (fail ? " (읽지 못한 사진 " + fail + "장)" : "") + (fail2 ? " · 올리지 못한 묶음 " + fail2 + "개" : "");
 if (I.toast && done) I.toast(upStore.name + " 서비스리포트 사진 " + done + "장을 올렸어요"); if (done && !fail && rDlg.open && rStore === upStore) rDlg.close();
 if (rStore === upStore) { rFiles = []; $("#rFile").value = ""; $("#rPrev").innerHTML = ""; }
 loadList();
 } catch (e) { msg.textContent = (e && e.msg) || "올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요."; if (I.toast) I.toast(upStore.name + " 사진을 올리지 못했어요. 다시 시도해 주세요."); }
-finally { rBusy = false; $("#rUp").disabled = false; }
+finally { rBusy = false; $("#rUp").disabled = false; if (wl) { wl.release(); wl = null; } }
 });
 /* 매장 버튼 옆에 "서비스리포트" 버튼 붙이기 */
 function addRepBtns(root) {

@@ -65,20 +65,18 @@ return { pdf: pdf, kinds: kinds, nm: nm, ym: ym, fn: ym + " " + kinds + " " + nm
 } finally { st.innerHTML = ""; }
 }
 
+/* PDF 만드는 동안 화면이 저절로 꺼지지 않게 */
+var wl = null; function lock(on) { try { if (on && !wl && navigator.wakeLock) navigator.wakeLock.request("screen").then(function (x) { wl = x; }).catch(function () {}); else if (!on && wl) { wl.release(); wl = null; } } catch (e) {} }
 function sender() { var k = fromKey(), me = I.people.find(function (p) { return p.key === k; }); return (me && me.name) || ""; }
 
 async function post(c, to, r, store) {
 var who = sender();
 var body = "안녕하세요, 인스케어입니다.\n\n" + r.nm + " " + r.ym + " " + r.kinds + "를 첨부해 보내드립니다.\n확인 부탁드립니다.\n\n감사합니다.\n" + I.SUPPLIER.name + (who ? " " + who : "");
-var res = await fetch(c.api, {
-method: "POST",
-headers: { "Content-Type": "text/plain;charset=utf-8" },
-body: JSON.stringify({
-key: c.key, to: to.join(","), subject: "[인스케어] " + r.ym + " " + r.kinds + " - " + r.nm,
-body: body, filename: r.fn, pdf: r.pdf.output("datauristring").split(",")[1], store: store, sender: who, from: fromKey()
-})
-});
-var jj = await res.json().catch(function () { return { error: "bad" }; }); if (jj.ok && I.markDone) I.markDone("mail", new Date().toLocaleDateString("sv-SE"), store); return jj;
+var today = new Date().toLocaleDateString("sv-SE");
+var payload = { key: c.key, to: to.join(","), subject: "[인스케어] " + r.ym + " " + r.kinds + " - " + r.nm,
+body: body, filename: r.fn, pdf: r.pdf.output("datauristring").split(",")[1], store: store, sender: who, from: fromKey() };
+/* 서비스워커 대기열로 보냄: 홈 버튼·화면 꺼짐·창 닫기에도 끝까지 발송 */
+var jj = I.qSend ? await I.qSend(c.api, payload, store + " 메일", { k: "mail", d: today, n: store }) : await fetch(c.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) }).then(function (x) { return x.json().catch(function () { return { error: "bad" }; }); }); if (jj.ok && I.markDone) I.markDone("mail", today, store); return jj;
 }
 
 btn.addEventListener("click", async function () {
@@ -91,18 +89,18 @@ var to = mails($("#dMail").value);
 if (!to.length || !to.every(okMail)) { msg.textContent = "받는 메일 주소를 확인해 주세요."; $("#dMail").focus(); return; }
 var x = I.collect(), ps = I.pages(x);
 if (!ps.length) { msg.textContent = "보낼 서류를 하나 이상 체크해 주세요."; return; }
-btn.disabled = true; msg.textContent = "PDF를 만드는 중이에요…";
+btn.disabled = true; msg.textContent = "PDF를 만드는 중이에요… (잠시 화면을 켜 두세요)"; lock(true);
 try {
 var r = await buildPdf(x, ps);
 if (!confirm("보내는 사람: " + (sender() || "-") + "\n" + to.join(", ") + " 로\n「" + r.fn + "」\n파일을 메일로 보낼까요?")) { msg.textContent = "보내기를 취소했어요."; return; }
-msg.textContent = "메일을 보내는 중이에요…";
+lock(false); msg.textContent = "메일을 보내는 중이에요… (이제 앱을 나가거나 화면을 꺼도 끝까지 보내요)";
 var st0 = I.byId[I.D.id];
 var j = await post(c, to, r, (st0 && st0.name) || r.nm);
 if (j.ok) { msg.textContent = "보냈어요: " + to.join(", "); if (I.toast) I.toast("메일을 보냈어요"); }
 else { msg.textContent = ERR[j.error] || ("메일을 보내지 못했어요. " + (j.message || "다시 시도해 주세요.")); if (I.toast) I.toast("메일을 보내지 못했어요: " + msg.textContent); }
 } catch (e) {
 msg.textContent = "메일을 보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요."; if (I.toast) I.toast(msg.textContent);
-} finally { btn.disabled = false; }
+} finally { btn.disabled = false; lock(false); }
 });
 
 /* ── 방문 일정 화면: 하루치 한꺼번에 ── */
@@ -213,7 +211,7 @@ if (!confirm("보내는 사람: " + (sender() || "-") + "\n" + pick.length + "�
 }
 busy = true;
 [].forEach.call(dlg.querySelectorAll("button,input"), function (b) { b.disabled = true; }); $("#bClose").disabled = false;
-var ok = 0, fail = 0;
+var ok = 0, fail = 0, sends = []; lock(true);
 for (var k = 0; k < pick.length; k++) {
 var i = pick[k], r = rows[i];
 msg.textContent = (k + 1) + " / " + pick.length + " 처리 중…";
@@ -221,10 +219,11 @@ try {
 setSt(i, "PDF 만드는 중…");
 var out = await makeFor(r);
 if (mode === "send") {
-setSt(i, "보내는 중…");
-var j = await post(c, mails(r.s.email), out, r.s.name);
+setSt(i, "보내는 중… (앱을 나가거나 화면을 꺼도 계속 보내요)");
+sends.push((function (i, r, out) { return post(c, mails(r.s.email), out, r.s.name).then(function (j) {
 if (j.ok) { ok++; setSt(i, "보냈어요 ✓ " + out.fn, "ok"); r.on = false; r.sent = true; var bx = $("#bs" + i); if (bx && bx.parentNode) bx.parentNode.classList.add("sent"); }
-else { fail++; setSt(i, ERR[j.error] || ("실패: " + (j.message || "다시 시도해 주세요.")), "bad"); if (j.error === "quota" || j.error === "key") break; }
+else { fail++; setSt(i, ERR[j.error] || ("실패: " + (j.message || "다시 시도해 주세요.")), "bad"); }
+}, function () { fail++; setSt(i, "보내지 못했어요. 다시 시도해 주세요.", "bad"); }); })(i, r, out));
 } else {
 await I.saveBlob(out.fn, out.pdf.output("blob"));
 ok++; setSt(i, "저장했어요 ✓ " + out.fn, "ok");
@@ -236,7 +235,8 @@ var cd = e && e.code;
 setSt(i, cd === "declined" ? "저장을 취소했어요." : "만들지 못했어요. 다시 시도해 주세요.", "bad");
 }
 }
-busy = false;
+if (sends.length) { lock(false); msg.textContent = "PDF를 다 만들었어요. 보내는 중… (이제 앱을 나가거나 화면을 꺼도 끝까지 보내요)"; await Promise.all(sends); }
+lock(false); busy = false;
 [].forEach.call(dlg.querySelectorAll("button,input"), function (b) { b.disabled = false; });
 [].forEach.call(dlg.querySelectorAll("#bList input[type=checkbox]"), function (b) { b.checked = rows[+b.dataset.i].on; });
 msg.textContent = "끝났어요: 성공 " + ok + "곳" + (fail ? ", 실패 " + fail + "곳 (빨간 글씨 확인)" : "") + ".";
