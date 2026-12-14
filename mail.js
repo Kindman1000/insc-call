@@ -92,7 +92,7 @@ if (!ps.length) { msg.textContent = "보낼 서류를 하나 이상 체크해 �
 btn.disabled = true; msg.textContent = "PDF를 만드는 중이에요… (잠시 화면을 켜 두세요)"; lock(true);
 try {
 var r = await buildPdf(x, ps);
-if (!confirm("보내는 사람: " + (sender() || "-") + "\n" + to.join(", ") + " 로\n「" + r.fn + "」\n파일을 메일로 보낼까요?")) { msg.textContent = "보내기를 취소했어요."; return; }
+
 lock(false); msg.textContent = "메일을 보내는 중이에요… (이제 앱을 나가거나 화면을 꺼도 끝까지 보내요)";
 var st0 = I.byId[I.D.id];
 var j = await post(c, to, r, (st0 && st0.name) || r.nm);
@@ -220,7 +220,7 @@ if (bad.length) {
 bad.forEach(function (i) { setSt(i, "받는 메일이 없거나 형식이 틀려요.", "bad"); });
 msg.textContent = "메일 주소가 없는 곳 " + bad.length + "곳은 체크를 빼거나 주소를 넣어 주세요."; return;
 }
-if (!confirm("보내는 사람: " + (sender() || "-") + "\n" + pick.length + "곳에 서류를 메일로 보낼까요?\n\n" + pick.map(function (i) { return "· " + rows[i].s.name + " → " + mails(rows[i].s.email).join(", "); }).join("\n"))) return;
+
 }
 busy = true;
 [].forEach.call(dlg.querySelectorAll("button,input"), function (b) { b.disabled = true; }); $("#bClose").disabled = false;
