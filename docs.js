@@ -1,0 +1,88 @@
+/* 인스케어 현장용: 방문 카드 맨 밑 '이달 서류' — 그 달에 보낸 소독증명서와 올린 서비스리포트 사진 미리보기 */
+(function () {
+var I = window.INSC;
+if (!I) return;
+var $ = function (s) { return document.querySelector(s); };
+var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+
+var css = document.createElement("style");
+css.textContent = ".mdbtn{display:block;width:100%;margin-top:10px;min-height:42px;font-weight:700;background:#fff!important;border:1.5px dashed #1d2b4f!important;color:#1d2b4f!important;justify-content:center}" +
+"#mdDlg{width:min(720px,96vw)}#mdDlg .mdnav{display:flex;align-items:center;gap:8px;margin-bottom:6px}#mdDlg .mdnav b{flex:1;text-align:center;font-size:16px}" +
+"#mdDlg h4{margin:14px 0 6px;font-size:15px}#mdDlg .mdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}" +
+"#mdDlg .mdc{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;color:#111;text-decoration:none;cursor:pointer;padding:0;text-align:left;font:inherit}" +
+"#mdDlg .mdc img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;display:block;background:#e9ecf2}#mdDlg .mdc span{display:block;padding:4px 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+"#mdDlg .mdc .nopv{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:13px;color:#555;background:#eef0f4}";
+document.head.appendChild(css);
+
+var dlg = document.createElement("dialog");
+dlg.id = "mdDlg";
+dlg.innerHTML = '<div class="dhead"><h3 id="mdT">이달 서류</h3><button class="btn sm" id="mdClose" type="button">닫기</button></div>' +
+'<div class="dbody"><div class="mdnav"><button class="btn sm" id="mdPrev" type="button" aria-label="이전 달">‹</button><b id="mdYm"></b><button class="btn sm" id="mdNext" type="button" aria-label="다음 달">›</button></div><div id="mdBody"></div></div>';
+document.body.appendChild(dlg);
+$("#mdClose").addEventListener("click", function () { dlg.close(); });
+
+var cur = null, ym = "";
+function shift(m) { var p = ym.split("-"), d = new Date(+p[0], +p[1] - 1 + m, 1); ym = d.getFullYear() + "-" + I.pad(d.getMonth() + 1); load(); }
+$("#mdPrev").addEventListener("click", function () { shift(-1); });
+$("#mdNext").addEventListener("click", function () { shift(1); });
+
+async function api(body) {
+  var c = I.webCfg && I.webCfg();
+  if (!I.ONWEB || !c) throw { msg: "이달 서류는 kindman1000.github.io 현장용 페이지에서 접속 코드를 넣은 뒤에 볼 수 있어요." };
+  body.key = c.key;
+  var r = await fetch(c.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+  var j = await r.json().catch(function () { return { error: "bad" }; });
+  if (j.error === "key") throw { msg: "접속 코드가 맞지 않아요." };
+  if (!j.ok) throw { msg: j.message || "불러오지 못했어요. 잠시 뒤 다시 시도해 주세요." };
+  return j;
+}
+
+async function load() {
+  var p = ym.split("-"), box = $("#mdBody"), want = cur.id + "|" + ym;
+  $("#mdYm").textContent = p[0] + "년 " + (+p[1]) + "월";
+  box.innerHTML = '<div class="mute small">불러오는 중…</div>';
+  try {
+    var j = await api({ action: "monthDocs", store: cur.name, official: (cur.cert && cur.cert.official) || "", biz: (cur.trade && cur.trade.bizName) || "", ym: ym });
+    if (cur.id + "|" + ym !== want) return;
+    var cs = j.certs || [], ph = j.photos || [];
+    box.innerHTML = '<h4>소독증명서 · 거래명세서 (' + cs.length + ')</h4>' +
+      (cs.length ? '<div class="mdg">' + cs.map(function (f) { return '<button type="button" class="mdc" data-cert="' + esc(f.id) + '" data-n="' + esc(f.name) + '">' + (f.th ? '<img alt="" src="data:image/png;base64,' + f.th + '">' : '<div class="nopv">PDF</div>') + '<span>' + esc(f.name) + '</span></button>'; }).join("") + '</div>' : '<div class="mute small">이 달에 보낸 증명서가 없어요.</div>') +
+      '<h4>서비스리포트 사진 (' + ph.length + ')</h4>' +
+      (ph.length ? '<div class="mdg">' + ph.map(function (f) { return '<a class="mdc" target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400"><span>' + esc(f.date || f.name) + '</span></a>'; }).join("") + '</div>' : '<div class="mute small">이 달에 올린 사진이 없어요.</div>');
+  } catch (e) { box.innerHTML = '<div class="mute small" style="color:var(--bad)">' + esc((e && e.msg) || "불러오지 못했어요.") + '</div>'; }
+}
+
+/* 증명서 PDF 열기 */
+$("#mdBody").addEventListener("click", async function (e) {
+  var b = e.target.closest("[data-cert]"); if (!b || b.disabled) return;
+  var w = window.open("", "_blank");
+  b.disabled = true; var sp = b.querySelector("span"), old = sp.textContent; sp.textContent = "여는 중…";
+  try {
+    var j = await api({ action: "certPdf", id: b.dataset.cert });
+    var bin = atob(j.pdf), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: "application/pdf" }));
+    if (w) w.location.href = url; else if (I.saveBlob) I.saveBlob(j.name || b.dataset.n, new Blob([arr], { type: "application/pdf" }));
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  } catch (er) { if (w) w.close(); I.toast && I.toast((er && er.msg) || "PDF를 열지 못했어요."); }
+  b.disabled = false; sp.textContent = old;
+});
+
+function open(id) {
+  var s = I.byId[id]; if (!s) return;
+  cur = s; ym = String(I.evDate || new Date().toLocaleDateString("sv-SE")).slice(0, 7);
+  $("#mdT").textContent = s.name + " · 서류";
+  dlg.showModal(); load();
+}
+
+/* 방문 카드 맨 밑에 버튼 달기 */
+function deco() {
+  [].forEach.call(document.querySelectorAll("#visits .visit"), function (v) {
+    var a = v.querySelector(".acts[data-sid]"); if (!a || v.querySelector(".mdbtn")) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "btn mdbtn"; b.dataset.md = a.dataset.sid; b.textContent = "📂 이달 서류";
+    (v.lastElementChild || v).appendChild(b);
+  });
+}
+var vis = $("#visits");
+if (vis) { deco(); new MutationObserver(deco).observe(vis, { childList: true }); vis.addEventListener("click", function (e) { var b = e.target.closest("[data-md]"); if (b) open(b.dataset.md); }); }
+})();
