@@ -1,13 +1,18 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MYBOX 앱 열기 시험</title>
-<style>body{font-family:sans-serif;background:#141a2b;color:#fff;margin:0;padding:20px}h1{font-size:22px}p{color:#c9d0de;line-height:1.5}a{display:block;margin:12px 0;padding:18px;border-radius:12px;background:#03c75a;color:#fff;font-size:20px;font-weight:800;text-decoration:none;text-align:center}</style></head><body>
+<style>body{font-family:sans-serif;background:#141a2b;color:#fff;margin:0;padding:20px}h1{font-size:22px}p{color:#c9d0de;line-height:1.5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}a{display:block;padding:18px 0;border-radius:12px;background:#03c75a;color:#fff;font-size:22px;font-weight:800;text-decoration:none;text-align:center}</style></head><body>
 <h1>MYBOX 앱 열기 시험</h1>
-<p>1번부터 차례로 눌러 보세요. <b>MYBOX 앱이 열리는 번호</b>를 알려 주시면 그걸로 버튼을 고칠게요. 아무 반응이 없거나 웹·플레이스토어가 뜨면 뒤로 돌아와서 다음 번호를 눌러요.</p>
-<a href="intent://#Intent;scheme=ndrive;package=com.nhn.android.ndrive;end">1</a>
-<a href="intent://#Intent;scheme=navercloud;package=com.nhn.android.ndrive;end">2</a>
-<a href="intent://#Intent;scheme=mybox;package=com.nhn.android.ndrive;end">3</a>
-<a href="intent://#Intent;scheme=navermybox;package=com.nhn.android.ndrive;end">4</a>
-<a href="intent://m.mybox.naver.com/#Intent;scheme=https;package=com.nhn.android.ndrive;end">5</a>
-<a href="intent://mybox.naver.com/#Intent;scheme=https;package=com.nhn.android.ndrive;end">6</a>
-<a href="intent://main#Intent;scheme=ndrive;package=com.nhn.android.ndrive;end">7</a>
-<a href="intent://#Intent;scheme=nmybox;package=com.nhn.android.ndrive;end">8</a>
-</body></html>
+<p>1번부터 차례로 눌러 보세요. <b>MYBOX 앱이 열리는 번호</b>(공유 화면이 열리면 더 좋아요)를 알려 주세요. 반응이 없거나 플레이스토어·웹이 뜨면 뒤로 와서 다음 번호를 눌러요.</p>
+<div class="g">
+<a href="intent://#Intent;scheme=ndrive;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">1</a>
+<a href="intent://share#Intent;scheme=ndrive;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">2</a>
+<a href="intent://#Intent;scheme=naverndrive;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">3</a>
+<a href="intent://#Intent;scheme=navermybox;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">4</a>
+<a href="intent://#Intent;scheme=mybox;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">5</a>
+<a href="intent://#Intent;scheme=nmybox;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">6</a>
+<a href="intent://#Intent;scheme=navercloud;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">7</a>
+<a href="intent://#Intent;scheme=ndriveapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">8</a>
+<a href="intent://m.mybox.naver.com/main/mobile/share#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">9</a>
+<a href="intent://m.mybox.naver.com/#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">10</a>
+<a href="intent://mybox.naver.com/#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">11</a>
+<a href="intent://m.mybox.naver.com/main/mobile/photo#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.ndrive;end">12</a>
+</div></body></html>
