@@ -25,6 +25,13 @@ var out = [];
 m.forEach(function (x) { var n = x.replace(/\D/g, ""); if ((n.length === 10 || n.length === 11) && out.indexOf(n) < 0) out.push(n); });
 return out;
 }
+/* 번호 앞에 붙은 설명 (예: "한사랑의집 010…, 재단 010…" → 한사랑의집 / 재단) */
+function numLabel(c, n) {
+var str = String(c || ""), re = /01\d[\s-]*\d{3,4}[\s-]*\d{4}/g, m, prev = 0;
+while ((m = re.exec(str))) { if (m[0].replace(/\D/g, "") === n) { var ps = str.slice(prev, m.index).split(/[,\n\/;]|\d/).map(function (x) { return x.replace(/[:：()\[\]·\-]/g, " ").replace(/\s+/g, " ").trim(); }).filter(Boolean); return ps.length ? ps[ps.length - 1] : ""; } prev = m.index + m[0].length; }
+return "";
+}
+function fmtL(c, n) { var l = numLabel(c, n); return (l ? l + " " : "") + fmt(n); }
 function fmt(n) { return n.length === 11 ? n.slice(0, 3) + "-" + n.slice(3, 7) + "-" + n.slice(7) : n.slice(0, 3) + "-" + n.slice(3, 6) + "-" + n.slice(6); }
 
 /* 시트에 "연락 안 해도 됨"이 적힌 매장 */
@@ -103,7 +110,7 @@ var nv = fixed ? { d: after, who: "" } : nextVisit(id, after);
 $("#smsT").textContent = s.name + " · 방문연락";
 var ps = mobiles(s.contact);
 $("#smsTo").value = ps.length ? fmt(ps[0]) : "";
-$("#smsPh").innerHTML = ps.length > 1 ? ps.map(function (n) { return '<button type="button" class="btn sm" data-n="' + n + '">' + esc(fmt(n)) + "</button>"; }).join("") : "";
+$("#smsPh").innerHTML = ps.length > 1 ? ps.map(function (n) { return '<button type="button" class="btn sm" data-n="' + n + '">' + esc(fmtL(s.contact, n)) + "</button>"; }).join("") : "";
 var info;
 if (nv) {
 var d = pd(nv.d);
@@ -179,7 +186,7 @@ var w = why(s), ps = mobiles(s.contact);
 var fix = '<button type="button" class="btn sm sbfix" data-fix="' + esc(s.id) + '">번호 수정</button>';
 if (w) return '<div class="srow" data-id="' + esc(s.id) + '"><b>' + esc(s.name) + '</b><span class="smsno">방문연락 X · ' + esc(w) + '</span><div class="acts">' + fix + '</div></div>';
 okN++;
-var num = ps.length > 1 ? '<div class="sbns">' + ps.map(function (n) { return '<label class="sbn"><input type="checkbox" data-n="' + n + '"' + (sbNOff[s.id + "|" + n] ? '' : ' checked') + ' aria-label="' + esc(s.name) + ' ' + esc(fmt(n)) + '">' + esc(fmt(n)) + '</label>'; }).join("") + '</div>' : '<span>' + esc(fmt(ps[0])) + '</span>';
+var num = ps.length > 1 ? '<div class="sbns">' + ps.map(function (n) { return '<label class="sbn"><input type="checkbox" data-n="' + n + '"' + (sbNOff[s.id + "|" + n] ? '' : ' checked') + ' aria-label="' + esc(s.name) + ' ' + esc(fmt(n)) + '">' + esc(fmtL(s.contact, n)) + '</label>'; }).join("") + '</div>' : '<span>' + esc(fmtL(s.contact, ps[0])) + '</span>';
 var dn = sbDone[s.id];
 return '<div class="srow' + (dn ? ' done' : '') + '" data-id="' + esc(s.id) + '"><label class="sbck"><input type="checkbox" data-ck' + (sbOff[s.id] ? '' : ' checked') + ' aria-label="' + esc(s.name) + ' 선택"><b>' + esc(s.name) + '</b></label><div class="acts">' + num + '<a class="btn org sm" data-sb="' + ps[0] + '">문자 보내기</a>' + fix + '</div><div class="sst">' + (dn ? "문자 앱을 열었어요 ✓" : "") + '</div></div>';
 }).join("") || '<div class="empty">' + (p ? "이 날 매장 정보와 연결된 일정이 없어요. 위에서 날짜를 바꿔 보세요." : "먼저 방문 일정 화면에서 이름을 골라 주세요.") + '</div>';
