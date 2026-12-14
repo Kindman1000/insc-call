@@ -113,7 +113,7 @@ var h = v.querySelector("h3"), a = v.querySelector(".acts[data-sid]");
 if (!h || !a || h.querySelector(".sedit")) return;
 var nm = document.createElement("span"); nm.className = "hname";
 while (h.firstChild) nm.appendChild(h.firstChild);
-h.appendChild(nm); var col = document.createElement("span"); col.className = "hbtns"; col.appendChild(mk(a.dataset.sid)); h.appendChild(col);
+h.appendChild(nm); h.appendChild(mk(a.dataset.sid));
 });
 }
 var vis = $("#visits");
