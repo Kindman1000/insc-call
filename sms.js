@@ -178,7 +178,7 @@ bd.id = "smsBDlg";
 bd.innerHTML = '<div class="dhead"><h3 id="sbT">방문연락</h3><button class="btn sm" id="sbClose">닫기</button></div>' +
 '<div class="dbody"><div class="f2"><label class="f">방문일 (다음 일정)<input id="sbDate" type="date"></label><label class="f">방역 월<input id="sbMon" placeholder="예: 1월"></label></div>' +
 '<label class="f">보낼 문구<textarea id="sbBody"></textarea></label>' + '<label class="f" id="sbExW" hidden>추가점검·클레임 매장 문구<textarea id="sbBodyEx"></textarea></label>' +
-'<p class="mute small" style="margin:0">"한번에 보내기"를 누르면 체크한 매장 번호가 모두 들어간 문자 앱이 열려요. 번호와 내용을 확인하고 전송을 눌러 주세요. 한 곳만 보내려면 매장 옆 "문자 보내기"를 누르세요.</p>' + '<div id="sbAll"><label class="sbck"><input type="checkbox" id="sbCkAll" checked>전체 선택</label><a class="btn org" id="sbSend">한번에 보내기</a><a class="btn org" id="sbSendEx" hidden>추가점검 한번에</a></div>' +
+'<p class="mute small" style="margin:0">"한번에 보내기"를 누르면 체크한 매장 번호가 모두 들어간 문자 앱이 열려요. 번호와 내용을 확인하고 전송을 눌러 주세요. 한 곳만 보내려면 매장 옆 "문자 보내기"를 누르세요.</p>' + '<div id="sbAll"><label class="sbck"><input type="checkbox" id="sbCkAll" checked>전체 선택</label><a class="btn org" id="sbSend">한번에 보내기</a><a class="btn" style="background:#ff1493;border-color:#ff1493;color:#fff;font-weight:700" id="sbSendEx" hidden>추가점검 한번에</a></div>' +
 '<div id="sbList"></div></div>';
 document.body.appendChild(bd);
 var sbAuto = true, sbAutoEx = true, sbEx = {}, sbRows = [], sbDone = {}, sbOff = {}, sbNOff = {};
