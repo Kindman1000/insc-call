@@ -11,7 +11,7 @@ css.textContent = ".mdbtn{display:block;width:100%;margin-top:10px;min-height:42
 "#mdDlg h4{margin:14px 0 6px;font-size:15px}#mdDlg .mdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}" +
 "#mdDlg .mdc{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;color:#111;text-decoration:none;cursor:pointer;padding:0;text-align:left;font:inherit}" +
 "#mdDlg .mdc img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;display:block;background:#e9ecf2}#mdDlg .mdc span{display:block;padding:4px 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
-"#mdDlg .mdw{position:relative}#mdDlg .mddel{position:absolute;top:6px;right:6px;z-index:2;background:#d93025;color:#fff;border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}#mdDlg .mddel:disabled{opacity:.5}" +
+"#mdDlg .mdw{position:relative}#mdDlg .mddel{position:absolute;top:6px;right:6px;z-index:2;background:#d93025;color:#fff;border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}#mdDlg .mddel:disabled{opacity:.5}#mdDlg .mdmv{position:absolute;top:6px;left:6px;z-index:2;background:#1d2b4f;color:#fff;border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}#mvDlg{width:min(420px,92vw)}#mvDlg .mvl{display:grid;gap:8px}#mvDlg .mvl button{text-align:left;min-height:46px;font-weight:700}" +
 "#mdDlg .mdc .nopv{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:13px;color:#555;background:#eef0f4}";
 document.head.appendChild(css);
 
@@ -49,7 +49,7 @@ async function load() {
     box.innerHTML = '<h4>소독증명서 · 거래명세서 (' + cs.length + ')</h4>' +
       (cs.length ? '<div class="mdg">' + cs.map(function (f) { return '<button type="button" class="mdc" data-cert="' + esc(f.id) + '" data-n="' + esc(f.name) + '">' + (f.th ? '<img alt="" src="data:image/png;base64,' + f.th + '">' : '<div class="nopv">PDF</div>') + '<span>' + esc(f.name) + '</span></button>'; }).join("") + '</div>' : '<div class="mute small">이 달에 보낸 증명서가 없어요.</div>') +
       '<h4>서비스리포트 사진 (' + ph.length + ')</h4>' +
-      (ph.length ? '<div class="mdg">' + ph.map(function (f) { return '<div class="mdw"><button type="button" class="mddel" data-pdel="' + esc(f.id) + '" data-dd="' + esc(f.date || "") + '" aria-label="사진 삭제">삭제</button><a class="mdc" target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400"><span>' + esc(f.date || f.name) + '</span></a></div>'; }).join("") + '</div>' : '<div class="mute small">이 달에 올린 사진이 없어요.</div>');
+      (ph.length ? '<div class="mdg">' + ph.map(function (f) { return '<div class="mdw"><button type="button" class="mdmv" data-pmv="' + esc(f.id) + '" data-dd="' + esc(f.date || "") + '" aria-label="다른 매장으로 옮기기">옮기기</button><button type="button" class="mddel" data-pdel="' + esc(f.id) + '" data-dd="' + esc(f.date || "") + '" aria-label="사진 삭제">삭제</button><a class="mdc" target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400"><span>' + esc(f.date || f.name) + '</span></a></div>'; }).join("") + '</div>' : '<div class="mute small">이 달에 올린 사진이 없어요.</div>');
   } catch (e) { box.innerHTML = '<div class="mute small" style="color:var(--bad)">' + esc((e && e.msg) || "불러오지 못했어요.") + '</div>'; }
 }
 
@@ -60,13 +60,59 @@ $("#mdBody").addEventListener("click", async function (e) {
   if (!confirm("이 서비스리포트 사진을 삭제할까요? (드라이브 휴지통으로 옮겨져요)")) return;
   b.disabled = true; b.textContent = "삭제 중…";
   try {
-    await api({ action: "delPhoto", id: b.dataset.pdel, store: cur.name });
-    var dd = b.dataset.dd, nm = cur.name;
+    var jr = await api({ action: "delPhoto", id: b.dataset.pdel, store: cur.name });
+    var dd = jr.date || b.dataset.dd, nm = cur.name;
+    if (jr.left === false && I.unmarkRep) I.unmarkRep(dd, nm);
     try { var k = "insc_doneLocal", l = JSON.parse(localStorage.getItem(k) || "[]").filter(function (x) { return !(x[0] === "rep" && x[1] === dd && x[2] === nm); }); localStorage.setItem(k, JSON.stringify(l)); } catch (er) {}
     I.toast && I.toast("사진을 삭제했어요");
     load();
   } catch (er) { b.disabled = false; b.textContent = "삭제"; I.toast && I.toast((er && er.msg) || "삭제하지 못했어요."); }
 }, true);
+
+/* 서비스리포트 사진을 같은 날 다른 일정 매장으로 옮기기 */
+var mv = document.createElement("dialog");
+mv.id = "mvDlg";
+mv.innerHTML = '<div class="dhead"><h3 id="mvT">옮길 매장</h3><button class="btn sm" id="mvClose" type="button">닫기</button></div><div class="dbody"><div class="mute small" id="mvSub" style="margin-bottom:8px"></div><div class="mvl" id="mvList"></div></div>';
+document.body.appendChild(mv);
+$("#mvClose").addEventListener("click", function () { mv.close(); });
+var mvJob = null;
+function sameDay(date) {
+  var out = [], seen = {}, p = (I.people || []).find(function (x) { return x.key === I.person; });
+  var ps = p ? [p] : (I.people || []);
+  ps.forEach(function (pp) { I.dayEvents(pp, date).forEach(function (e) { I.splitPieces(e.s).forEach(function (piece) { var id = I.matchPiece(piece), s = id && I.byId[id]; if (s && !seen[id] && s.id !== cur.id) { seen[id] = 1; out.push(s); } }); }); });
+  return out;
+}
+$("#mdBody").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-pmv]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  var dd = b.dataset.dd;
+  if (!dd) { I.toast && I.toast("작업일을 알 수 없는 사진이에요."); return; }
+  var list = sameDay(dd), pp = dd.split("-");
+  mvJob = { id: b.dataset.pmv, date: dd };
+  $("#mvT").textContent = "어느 매장으로 옮길까요?";
+  $("#mvSub").textContent = (+pp[1]) + "월 " + (+pp[2]) + "일 일정 · 지금: " + cur.name;
+  $("#mvList").innerHTML = list.length ? list.map(function (s) { return '<button type="button" class="btn" data-to="' + esc(s.id) + '">' + esc(s.name) + '</button>'; }).join("") : '<div class="mute small">그 날 다른 일정 매장이 없어요.</div>';
+  mv.showModal();
+}, true);
+$("#mvList").addEventListener("click", async function (e) {
+  var b = e.target.closest("[data-to]"); if (!b || !mvJob) return;
+  var to = I.byId[b.dataset.to]; if (!to) return;
+  [].forEach.call($("#mvList").querySelectorAll("button"), function (x) { x.disabled = true; });
+  b.textContent = to.name + " · 옮기는 중…";
+  try {
+    var j = await api({ action: "movePhoto", id: mvJob.id, from: cur.name, to: to.name });
+    var dd = j.date || mvJob.date;
+    if (j.left === false && I.unmarkRep) I.unmarkRep(dd, cur.name);
+    if (I.markDone) I.markDone("rep", dd, to.name);
+    mv.close();
+    I.toast && I.toast(to.name + "(으)로 옮겼어요");
+    load();
+  } catch (er) {
+    [].forEach.call($("#mvList").querySelectorAll("button"), function (x) { x.disabled = false; });
+    b.textContent = to.name;
+    I.toast && I.toast((er && er.msg) || "옮기지 못했어요.");
+  }
+});
 
 /* 증명서 PDF 열기 */
 $("#mdBody").addEventListener("click", async function (e) {
