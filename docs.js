@@ -20,19 +20,54 @@ document.head.appendChild(css);
 
 var dlg = document.createElement("dialog");
 dlg.id = "mdDlg";
-dlg.innerHTML = '<div class="dhead"><h3 id="mdT">이달 서류</h3><div class="mddrv"><button class="btn sm" id="mdDrive" type="button" aria-haspopup="true">' + CLOUD + '드라이브</button><div class="mdmenu" id="mdMenu" hidden><a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1FtvH4fIvOad4EjzwdYvOekAEtpumL7Wg">📄 소독증명서 폴더</a><a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1DbV0xv2OxDLEc1-azlNb5T8ZjtObXhQ-">📷 서비스리포트 폴더</a></div></div><button class="btn sm" id="mdClose" type="button">닫기</button></div>' +
+dlg.innerHTML = '<div class="dhead"><h3 id="mdT">이달 서류</h3><div class="mddrv"><button class="btn sm" id="mdDrive" type="button" aria-haspopup="true">' + CLOUD + '드라이브</button><div class="mdmenu" id="mdMenu" hidden><a data-kind="cert" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1FtvH4fIvOad4EjzwdYvOekAEtpumL7Wg">📄 소독증명서 폴더</a><a data-kind="rep" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1DbV0xv2OxDLEc1-azlNb5T8ZjtObXhQ-">📷 서비스리포트 폴더</a></div></div><button class="btn sm" id="mdClose" type="button">닫기</button></div>' +
 '<div class="dbody"><div class="mdnav"><button class="btn sm" id="mdPrev" type="button" aria-label="이전 달">‹</button><b id="mdYm"></b><button class="btn sm" id="mdNext" type="button" aria-label="다음 달">›</button></div><div id="mdBody"></div></div>';
 document.body.appendChild(dlg);
 $("#mdClose").addEventListener("click", function () { dlg.close(); });
 $("#mdDrive").addEventListener("click", function (e) { e.stopPropagation(); $("#mdMenu").hidden = !$("#mdMenu").hidden; });
 dlg.addEventListener("click", function (e) { if (!e.target.closest(".mddrv")) $("#mdMenu").hidden = true; });
+/* 드라이브 폴더를 앱 안에서 바로 보기 (드라이브 앱·계정 선택 창 없이) */
+var fd = document.createElement("dialog"); fd.id = "fdDlg";
+fd.innerHTML = '<div class="dhead"><h3 id="fdT">드라이브</h3><button class="btn sm" id="fdClose" type="button">닫기</button></div><div class="dbody"><div class="fdnav"><button class="btn sm" id="fdUp" type="button">‹ 위로</button><b id="fdPath"></b></div><div id="fdBody"></div></div>';
+document.body.appendChild(fd);
+var fdc = document.createElement("style");
+fdc.textContent = "#fdDlg{width:min(720px,96vw)}#fdDlg .fdnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}#fdDlg .fdnav b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fdDlg .fdf{display:grid;gap:8px;margin-bottom:12px}#fdDlg .fdf button{text-align:left;min-height:46px;font-weight:700;font-size:15px}#fdDlg .fdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}#fdDlg .fdc{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;color:#111;text-decoration:none;cursor:pointer;padding:0;text-align:left;font:inherit}#fdDlg .fdc img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;display:block;background:#e9ecf2}#fdDlg .fdc .nopv{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:28px;background:#eef0f4}#fdDlg .fdc span{display:block;padding:4px 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}";
+document.head.appendChild(fdc);
+$("#fdClose").addEventListener("click", function () { fd.close(); });
+var fdKind = "", fdCur = null;
+function fsort(a, b) { var na = parseInt(a.name, 10), nb = parseInt(b.name, 10); if (!isNaN(na) && !isNaN(nb) && na !== nb) return nb - na; return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; }
+async function fdLoad(id) {
+  var box = $("#fdBody"); box.innerHTML = '<div class="mute small">불러오는 중…</div>'; $("#fdUp").hidden = true;
+  try {
+    var j = await api({ action: "listFolder", kind: fdKind, id: id || "" });
+    fdCur = j; $("#fdPath").textContent = j.name || ""; $("#fdUp").hidden = !!j.root;
+    var fo = (j.folders || []).slice().sort(fsort), fi = (j.files || []).slice().sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+    box.innerHTML = (fo.length ? '<div class="fdf">' + fo.map(function (f) { return '<button type="button" class="btn" data-fo="' + esc(f.id) + '">📁 ' + esc(f.name) + '</button>'; }).join("") + '</div>' : "") +
+      (fi.length ? '<div class="fdg">' + fi.map(function (f) {
+        if (/^image\//.test(f.mime)) return '<a class="fdc" target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400"><span>' + esc(f.name) + '</span></a>';
+        return '<button type="button" class="fdc" data-fpdf="' + esc(f.id) + '" data-n="' + esc(f.name) + '"><div class="nopv">📄</div><span>' + esc(f.name) + '</span></button>';
+      }).join("") + '</div>' : "") || '<div class="mute small">비어 있어요.</div>';
+  } catch (er) { box.innerHTML = '<div class="mute small" style="color:var(--bad)">' + esc((er && er.msg) || "불러오지 못했어요.") + '</div>'; }
+}
+$("#fdUp").addEventListener("click", function () { if (fdCur && fdCur.parent) fdLoad(fdCur.parent); });
+$("#fdBody").addEventListener("click", async function (e) {
+  var f = e.target.closest("[data-fo]"); if (f) { fdLoad(f.dataset.fo); return; }
+  var b = e.target.closest("[data-fpdf]"); if (!b || b.disabled) return;
+  var w = window.open("", "_blank"); b.disabled = true; var sp = b.querySelector("span"), old = sp.textContent; sp.textContent = "여는 중…";
+  try {
+    var j = await api({ action: "certPdf", id: b.dataset.fpdf });
+    var bin = atob(j.pdf), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var blob = new Blob([arr], { type: "application/pdf" }), url = URL.createObjectURL(blob);
+    if (w) w.location.href = url; else if (I.saveBlob) I.saveBlob(j.name || b.dataset.n, blob);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  } catch (er) { if (w) w.close(); I.toast && I.toast((er && er.msg) || "파일을 열지 못했어요."); }
+  b.disabled = false; sp.textContent = old;
+});
 function goDrive(e, a) {
-  /* 안드로이드: 드라이브 앱이 링크를 가로채 계정 선택 창을 띄우므로, 이미 로그인된 크롬에서 바로 엶 */
-  if (/Android/i.test(navigator.userAgent)) {
-    e.preventDefault();
-    var u = a.href.replace("/drive/folders/", "/drive/u/0/folders/");
-    location.href = "intent://" + u.replace(/^https:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u) + ";end";
-  }
+  e.preventDefault();
+  fdKind = a.dataset.kind || "cert";
+  $("#fdT").textContent = fdKind === "rep" ? "서비스리포트 폴더" : "소독증명서 폴더";
+  fd.showModal(); fdLoad("");
 }
 $("#mdMenu").addEventListener("click", function (e) { var a = e.target.closest("a"); if (!a) return; e.stopPropagation(); $("#mdMenu").hidden = true; goDrive(e, a); });
 /* 오늘 화면 MYBOX 아래 드라이브 버튼 (이달 서류 창의 드라이브 버튼과 같은 모양, 크게) */
