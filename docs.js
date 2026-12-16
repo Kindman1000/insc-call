@@ -31,7 +31,7 @@ var fd = document.createElement("dialog"); fd.id = "fdDlg";
 fd.innerHTML = '<div class="dhead"><h3 id="fdT">드라이브</h3><button class="btn sm" id="fdClose" type="button">닫기</button></div><div class="dbody"><div class="fdnav"><button class="btn sm" id="fdUp" type="button">‹ 위로</button><b id="fdPath"></b></div><div id="fdBody"></div></div>';
 document.body.appendChild(fd);
 var fdc = document.createElement("style");
-fdc.textContent = "#fdDlg #fdUp[hidden]{display:none}#fdDlg{width:min(720px,96vw)}#fdDlg .fdnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}#fdDlg .fdnav b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fdDlg .fdf{display:grid;gap:8px;margin-bottom:12px}#fdDlg .fdf button{text-align:left;min-height:46px;font-weight:700;font-size:15px}#fdDlg .fdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}#fdDlg .fdc{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;color:#111;text-decoration:none;cursor:pointer;padding:0;text-align:left;font:inherit}#fdDlg .fdc img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;display:block;background:#e9ecf2}#fdDlg .fdc .nopv{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:28px;background:#eef0f4}#fdDlg .fdc span{display:block;padding:4px 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}";
+fdc.textContent = "#fdDlg #fdUp[hidden]{display:none}#fdDlg{width:min(720px,96vw)}#fdDlg .fdnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}#fdDlg .fdnav b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fdDlg .fdf{display:grid;gap:8px;margin-bottom:12px}#fdDlg .fdf button{text-align:left;min-height:46px;font-weight:700;font-size:15px}#fdDlg .fdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}#fdDlg .fdc{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;color:#111;text-decoration:none;cursor:pointer;padding:0;text-align:left;font:inherit}#fdDlg .fdc img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;display:block;background:#e9ecf2}#fdDlg .fdc .nopv{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:28px;background:#eef0f4}#fdDlg .fdc span{display:block;padding:4px 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fdDlg .fdl button{min-height:42px;font-weight:600;white-space:normal;word-break:keep-all}";
 document.head.appendChild(fdc);
 $("#fdClose").addEventListener("click", function () { fd.close(); });
 var fdKind = "", fdCur = null;
@@ -42,10 +42,15 @@ async function fdLoad(id) {
     var j = await api({ action: "listFolder", kind: fdKind, id: id || "" });
     fdCur = j; $("#fdPath").textContent = j.name || ""; $("#fdUp").hidden = !!j.root;
     var fo = (j.folders || []).slice().sort(fsort), fi = (j.files || []).slice().sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+    var im = fi.filter(function (f) { return /^image\//.test(f.mime); }), dc = fi.filter(function (f) { return !/^image\//.test(f.mime); });
+    /* 파일 이름 앞의 "2026년 12월 소독증명서 " 같은 공통 부분은 빼고 매장 이름만 크게 */
+    function short(n) { return String(n).replace(/\.pdf$/i, "").replace(/^\d{4}년\s*\d{1,2}월\s*/, "").replace(/^소독증명서\s*/, "") || n; }
     box.innerHTML = (fo.length ? '<div class="fdf">' + fo.map(function (f) { return '<button type="button" class="btn" data-fo="' + esc(f.id) + '">📁 ' + esc(f.name) + '</button>'; }).join("") + '</div>' : "") +
-      (fi.length ? '<div class="fdg">' + fi.map(function (f) {
-        if (/^image\//.test(f.mime)) return '<a class="fdc" target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400"><span>' + esc(f.name) + '</span></a>';
-        return '<button type="button" class="fdc" data-fpdf="' + esc(f.id) + '" data-n="' + esc(f.name) + '"><div class="nopv">📄</div><span>' + esc(f.name) + '</span></button>';
+      (dc.length ? '<div class="fdf fdl">' + dc.map(function (f) {
+        return '<button type="button" class="btn" data-fpdf="' + esc(f.id) + '" data-n="' + esc(f.name) + '">📄 <span>' + esc(short(f.name)) + '</span></button>';
+      }).join("") + '</div>' : "") +
+      (im.length ? '<div class="fdg">' + im.map(function (f) {
+        return '<a class="fdc" target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400"><span>' + esc(f.name) + '</span></a>';
       }).join("") + '</div>' : "") || '<div class="mute small">비어 있어요.</div>';
   } catch (er) { box.innerHTML = '<div class="mute small" style="color:var(--bad)">' + esc((er && er.msg) || "불러오지 못했어요.") + '</div>'; }
 }
