@@ -85,11 +85,10 @@ $("#gaOk").addEventListener("click", function () {
 function askAcct(href) { gaHref = href || ""; var v = ""; try { v = localStorage.getItem(GKEY) || ""; } catch (er) {} $("#gaIn").value = v; $("#gaErr").textContent = ""; $("#gaOk").textContent = href ? "저장하고 열기" : "저장"; ga.showModal(); }
 function openDrive(href, acct) {
   var id = (href.match(/folders\/([\w-]+)/) || [])[1];
-  /* /drive/folders/ 주소는 드라이브 앱이 가로채 계정 선택 창을 띄움 → 앱이 안 잡는 웹 폴더 보기 주소 사용 */
-  var u = "https://drive.google.com/embeddedfolderview?id=" + id + "&authuser=" + encodeURIComponent(acct) + "#list";
+  var u = "https://drive.google.com/drive/folders/" + id + "?authuser=" + encodeURIComponent(acct);
   if (/Android/i.test(navigator.userAgent)) {
-    /* 드라이브 앱이 가로채지 않게 크롬으로 직접 */
-    location.href = "intent://" + u.replace(/^https:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u) + ";end";
+    /* 처음처럼 드라이브 앱으로 열되, 저장한 계정(accountName)을 함께 넘겨 계정 선택 창을 건너뛰게 함 */
+    location.href = "intent://" + u.replace(/^https:\/\//, "") + "#Intent;scheme=https;action=android.intent.action.VIEW;package=com.google.android.apps.docs;S.accountName=" + encodeURIComponent(acct) + ";S.authAccount=" + encodeURIComponent(acct) + ";S.browser_fallback_url=" + encodeURIComponent(u) + ";end";
   } else {
     window.open(u, "_blank", "noopener");
   }
