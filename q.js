@@ -8,9 +8,10 @@ function ctl() { return ready && SW && SW.controller; }
 function direct(url, body) { return fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return { error: "bad" }; }); }); }
 /* label: 알림에 쓸 이름, meta: {k:"mail"|"rep", d:날짜, n:매장} — 앱을 다시 열었을 때 완료 표시용 */
 I.qSend = function (url, body, label, meta) {
+  var id = Date.now() + "-" + (seq++) + "-" + Math.random().toString(36).slice(2, 7);
+  body.rid = id; /* 같은 요청이 두 번 가도 서버가 한 번만 처리 (중복 발송 방지) */
   var c = ctl();
   if (!c) return direct(url, body);
-  var id = Date.now() + "-" + (seq++) + "-" + Math.random().toString(36).slice(2, 7);
   return new Promise(function (res) { wait[id] = res; c.postMessage({ type: "q", job: { id: id, url: url, body: JSON.stringify(body), label: label || "", meta: meta || null } }); });
 };
 if (!SW) return;
