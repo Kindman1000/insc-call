@@ -24,7 +24,15 @@ document.body.appendChild(dlg);
 $("#mdClose").addEventListener("click", function () { dlg.close(); });
 $("#mdDrive").addEventListener("click", function (e) { e.stopPropagation(); $("#mdMenu").hidden = !$("#mdMenu").hidden; });
 dlg.addEventListener("click", function (e) { if (!e.target.closest(".mddrv")) $("#mdMenu").hidden = true; });
-$("#mdMenu").addEventListener("click", function (e) { var a = e.target.closest("a"); if (!a) return; e.stopPropagation(); $("#mdMenu").hidden = true; });
+$("#mdMenu").addEventListener("click", function (e) {
+  var a = e.target.closest("a"); if (!a) return; e.stopPropagation(); $("#mdMenu").hidden = true;
+  /* 안드로이드: 드라이브 앱이 링크를 가로채 계정 선택 창을 띄우므로, 이미 로그인된 크롬에서 바로 엶 */
+  if (/Android/i.test(navigator.userAgent)) {
+    e.preventDefault();
+    var u = a.href.replace("/drive/folders/", "/drive/u/0/folders/");
+    location.href = "intent://" + u.replace(/^https:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u) + ";end";
+  }
+});
 
 var cur = null, ym = "";
 function shift(m) { var p = ym.split("-"), d = new Date(+p[0], +p[1] - 1 + m, 1); ym = d.getFullYear() + "-" + I.pad(d.getMonth() + 1); load(); }
