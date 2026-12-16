@@ -63,11 +63,16 @@ $("#fdBody").addEventListener("click", async function (e) {
   } catch (er) { if (w) w.close(); I.toast && I.toast((er && er.msg) || "파일을 열지 못했어요."); }
   b.disabled = false; sp.textContent = old;
 });
+/* 드라이브 버튼: 웹 드라이브(크롬)로 열기. /u/0/ = 휴대폰 크롬의 첫 번째 구글 계정으로 바로 열어 계정 선택 창 생략 */
 function goDrive(e, a) {
   e.preventDefault();
-  fdKind = a.dataset.kind || "cert";
-  $("#fdT").textContent = fdKind === "rep" ? "서비스리포트 폴더" : "소독증명서 폴더";
-  fd.showModal(); fdLoad("");
+  var id = (a.getAttribute("href").match(/folders\/([\w-]+)/) || [])[1];
+  var u = "https://drive.google.com/drive/u/0/folders/" + id;
+  if (/Android/i.test(navigator.userAgent)) {
+    location.href = "intent://" + u.replace(/^https:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u) + ";end";
+  } else {
+    window.open(u, "_blank", "noopener");
+  }
 }
 $("#mdMenu").addEventListener("click", function (e) { var a = e.target.closest("a"); if (!a) return; e.stopPropagation(); $("#mdMenu").hidden = true; goDrive(e, a); });
 /* 오늘 화면 MYBOX 아래 드라이브 버튼 (이달 서류 창의 드라이브 버튼과 같은 모양, 크게) */
