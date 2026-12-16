@@ -5,12 +5,14 @@ if (!I) return;
 var $ = function (s) { return document.querySelector(s); };
 var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
+var CLOUD = '<svg class="cldi" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-4px;margin-right:5px"><path fill="#4a8af4" d="M6.5 19a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 17.6 8.6 5 5 0 0 1 18 19z"/><path fill="#fff" d="M8 13.2h3.2l1 1.1H16v3.2H8z"/></svg>';
 var css = document.createElement("style");
 css.textContent = ".mdbtn{display:block;width:100%;margin-top:10px;min-height:42px;font-weight:700;background:#fff!important;border:1.5px dashed #1d2b4f!important;color:#1d2b4f!important;justify-content:center}" +
 "#mdDlg{width:min(720px,96vw)}#mdDlg .mdnav{display:flex;align-items:center;gap:8px;margin-bottom:6px}#mdDlg .mdnav b{flex:1;text-align:center;font-size:16px}" +
 "#mdDlg h4{margin:14px 0 6px;font-size:15px}#mdDlg .mdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}" +
 "#mdDlg .mdc{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;color:#111;text-decoration:none;cursor:pointer;padding:0;text-align:left;font:inherit}" +
 "#mdDlg .mdc img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;display:block;background:#e9ecf2}#mdDlg .mdc span{display:block;padding:4px 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+".cldi{width:18px;height:18px;vertical-align:-4px;margin-right:5px}.tdrv{position:absolute;top:52px;right:0;z-index:4}#tDrive{height:40px;padding:0 14px;font-size:15px;font-weight:800;display:inline-flex;align-items:center}#tDrive .cldi{width:22px;height:22px;margin-right:6px;vertical-align:0}.tdrv .mdmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);min-width:190px;overflow:hidden}.tdrv .mdmenu a{display:block;padding:12px 14px;color:#111;text-decoration:none;font-weight:700;font-size:15px;border-bottom:1px solid var(--line)}.tdrv .mdmenu a:last-child{border-bottom:0}.tdrv .mdmenu[hidden]{display:none}" +
 "#mdDlg .dhead .mddrv{position:relative;margin-left:auto;margin-right:8px}#mdDlg .mdmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);min-width:190px;overflow:hidden}#mdDlg .mdmenu a{display:block;padding:12px 14px;color:#111;text-decoration:none;font-weight:700;font-size:15px;border-bottom:1px solid var(--line)}#mdDlg .mdmenu a:last-child{border-bottom:0}#mdDlg .mdmenu[hidden]{display:none}" +
 "#mdDlg .mdw{position:relative}#mdDlg .mddel{position:absolute;top:6px;right:6px;z-index:2;background:#d93025;color:#fff;border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}#mdDlg .mddel:disabled{opacity:.5}#mdDlg .mdmv{position:absolute;top:6px;left:6px;z-index:2;background:#1d2b4f;color:#fff;border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}#mvDlg{width:min(420px,92vw)}#mvDlg .mvl{display:grid;gap:8px}#mvDlg .mvl button{text-align:left;min-height:46px;font-weight:700}" +
 "#mdDlg .mdc .nopv{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:13px;color:#555;background:#eef0f4}";
@@ -18,21 +20,31 @@ document.head.appendChild(css);
 
 var dlg = document.createElement("dialog");
 dlg.id = "mdDlg";
-dlg.innerHTML = '<div class="dhead"><h3 id="mdT">이달 서류</h3><div class="mddrv"><button class="btn sm" id="mdDrive" type="button" aria-haspopup="true"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-4px;margin-right:5px"><path fill="#4a8af4" d="M6.5 19a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 17.6 8.6 5 5 0 0 1 18 19z"/><path fill="#fff" d="M8 13.2h3.2l1 1.1H16v3.2H8z"/></svg>드라이브</button><div class="mdmenu" id="mdMenu" hidden><a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1FtvH4fIvOad4EjzwdYvOekAEtpumL7Wg">📄 소독증명서 폴더</a><a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1DbV0xv2OxDLEc1-azlNb5T8ZjtObXhQ-">📷 서비스리포트 폴더</a></div></div><button class="btn sm" id="mdClose" type="button">닫기</button></div>' +
+dlg.innerHTML = '<div class="dhead"><h3 id="mdT">이달 서류</h3><div class="mddrv"><button class="btn sm" id="mdDrive" type="button" aria-haspopup="true">' + CLOUD + '드라이브</button><div class="mdmenu" id="mdMenu" hidden><a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1FtvH4fIvOad4EjzwdYvOekAEtpumL7Wg">📄 소독증명서 폴더</a><a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1DbV0xv2OxDLEc1-azlNb5T8ZjtObXhQ-">📷 서비스리포트 폴더</a></div></div><button class="btn sm" id="mdClose" type="button">닫기</button></div>' +
 '<div class="dbody"><div class="mdnav"><button class="btn sm" id="mdPrev" type="button" aria-label="이전 달">‹</button><b id="mdYm"></b><button class="btn sm" id="mdNext" type="button" aria-label="다음 달">›</button></div><div id="mdBody"></div></div>';
 document.body.appendChild(dlg);
 $("#mdClose").addEventListener("click", function () { dlg.close(); });
 $("#mdDrive").addEventListener("click", function (e) { e.stopPropagation(); $("#mdMenu").hidden = !$("#mdMenu").hidden; });
 dlg.addEventListener("click", function (e) { if (!e.target.closest(".mddrv")) $("#mdMenu").hidden = true; });
-$("#mdMenu").addEventListener("click", function (e) {
-  var a = e.target.closest("a"); if (!a) return; e.stopPropagation(); $("#mdMenu").hidden = true;
+function goDrive(e, a) {
   /* 안드로이드: 드라이브 앱이 링크를 가로채 계정 선택 창을 띄우므로, 이미 로그인된 크롬에서 바로 엶 */
   if (/Android/i.test(navigator.userAgent)) {
     e.preventDefault();
     var u = a.href.replace("/drive/folders/", "/drive/u/0/folders/");
     location.href = "intent://" + u.replace(/^https:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u) + ";end";
   }
-});
+}
+$("#mdMenu").addEventListener("click", function (e) { var a = e.target.closest("a"); if (!a) return; e.stopPropagation(); $("#mdMenu").hidden = true; goDrive(e, a); });
+/* 오늘 화면 MYBOX 아래 드라이브 버튼 (이달 서류 창의 드라이브 버튼과 같은 모양, 크게) */
+(function () {
+  var bar = $("#v-today .bar"); if (!bar) return;
+  var w = document.createElement("div"); w.className = "tdrv";
+  w.innerHTML = '<button class="btn" id="tDrive" type="button" aria-haspopup="true">' + CLOUD + '드라이브</button><div class="mdmenu" id="tMenu" hidden>' + $("#mdMenu").innerHTML + '</div>';
+  bar.appendChild(w);
+  $("#tDrive").addEventListener("click", function (e) { e.stopPropagation(); $("#tMenu").hidden = !$("#tMenu").hidden; });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".tdrv")) $("#tMenu").hidden = true; });
+  $("#tMenu").addEventListener("click", function (e) { var a = e.target.closest("a"); if (!a) return; $("#tMenu").hidden = true; goDrive(e, a); });
+})();
 
 var cur = null, ym = "";
 function shift(m) { var p = ym.split("-"), d = new Date(+p[0], +p[1] - 1 + m, 1); ym = d.getFullYear() + "-" + I.pad(d.getMonth() + 1); load(); }
