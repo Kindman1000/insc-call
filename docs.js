@@ -20,7 +20,7 @@ document.head.appendChild(css);
 
 var dlg = document.createElement("dialog");
 dlg.id = "mdDlg";
-dlg.innerHTML = '<div class="dhead"><h3 id="mdT">이달 서류</h3><div class="mddrv"><button class="btn sm" id="mdDrive" type="button" aria-haspopup="true">' + CLOUD + '드라이브</button><div class="mdmenu" id="mdMenu" hidden><a data-kind="cert" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1FtvH4fIvOad4EjzwdYvOekAEtpumL7Wg">📄 소독증명서 폴더</a><a data-kind="rep" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1DbV0xv2OxDLEc1-azlNb5T8ZjtObXhQ-">📷 서비스리포트 폴더</a></div></div><button class="btn sm" id="mdClose" type="button">닫기</button></div>' +
+dlg.innerHTML = '<div class="dhead"><h3 id="mdT">이달 서류</h3><div class="mddrv"><button class="btn sm" id="mdDrive" type="button" aria-haspopup="true">' + CLOUD + '드라이브</button><div class="mdmenu" id="mdMenu" hidden><a data-kind="cert" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1FtvH4fIvOad4EjzwdYvOekAEtpumL7Wg">📄 소독증명서 폴더</a><a data-kind="rep" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1DbV0xv2OxDLEc1-azlNb5T8ZjtObXhQ-">📷 서비스리포트 폴더</a><a data-acct="1" href="#">⚙️ 드라이브 계정 바꾸기</a></div></div><button class="btn sm" id="mdClose" type="button">닫기</button></div>' +
 '<div class="dbody"><div class="mdnav"><button class="btn sm" id="mdPrev" type="button" aria-label="이전 달">‹</button><b id="mdYm"></b><button class="btn sm" id="mdNext" type="button" aria-label="다음 달">›</button></div><div id="mdBody"></div></div>';
 document.body.appendChild(dlg);
 $("#mdClose").addEventListener("click", function () { dlg.close(); });
@@ -68,12 +68,37 @@ $("#fdBody").addEventListener("click", async function (e) {
   } catch (er) { if (w) w.close(); I.toast && I.toast((er && er.msg) || "파일을 열지 못했어요."); }
   b.disabled = false; sp.textContent = old;
 });
-/* 드라이브 버튼: 소독증명서 발송처럼 앱 서버(Apps Script)가 폴더·파일을 대신 가져와 앱 안에서 보여 줌 → 드라이브 앱·계정 선택 창 없음 */
+/* 드라이브 버튼: 웹 드라이브(크롬)로 열기.
+   ?authuser=이메일 → 구글이 그 계정으로 바로 열어 줌(계정 선택 창 없음). 이메일은 폰마다 처음 한 번 입력해 저장. */
+var GKEY = "insc_gacct";
+var ga = document.createElement("dialog"); ga.id = "gaDlg";
+ga.innerHTML = '<div class="dhead"><h3>드라이브 계정</h3><button class="btn sm" id="gaX" type="button">닫기</button></div><div class="dbody"><p class="small" style="margin:0 0 8px">드라이브를 볼 <b>구글 계정 이메일</b>을 한 번만 넣어 주세요. 다음부터는 계정 선택 없이 바로 열려요.</p><input id="gaIn" type="email" inputmode="email" autocomplete="email" placeholder="예: abc@gmail.com" style="width:100%;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px"><p id="gaErr" class="small" style="color:var(--bad);min-height:1em;margin:6px 0"></p><button class="btn pri" id="gaOk" type="button" style="width:100%">저장하고 열기</button></div>';
+document.body.appendChild(ga);
+var gaHref = "";
+$("#gaX").addEventListener("click", function () { ga.close(); });
+$("#gaOk").addEventListener("click", function () {
+  var v = $("#gaIn").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { $("#gaErr").textContent = "이메일 주소를 확인해 주세요."; return; }
+  try { localStorage.setItem(GKEY, v); } catch (er) {}
+  ga.close(); if (gaHref) openDrive(gaHref, v);
+});
+function askAcct(href) { gaHref = href || ""; var v = ""; try { v = localStorage.getItem(GKEY) || ""; } catch (er) {} $("#gaIn").value = v; $("#gaErr").textContent = ""; $("#gaOk").textContent = href ? "저장하고 열기" : "저장"; ga.showModal(); }
+function openDrive(href, acct) {
+  var id = (href.match(/folders\/([\w-]+)/) || [])[1];
+  var u = "https://drive.google.com/drive/folders/" + id + "?authuser=" + encodeURIComponent(acct);
+  if (/Android/i.test(navigator.userAgent)) {
+    /* 드라이브 앱이 가로채지 않게 크롬으로 직접 */
+    location.href = "intent://" + u.replace(/^https:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u) + ";end";
+  } else {
+    window.open(u, "_blank", "noopener");
+  }
+}
 function goDrive(e, a) {
   e.preventDefault();
-  fdKind = a.dataset.kind || "cert";
-  $("#fdT").textContent = fdKind === "rep" ? "서비스리포트 폴더" : "소독증명서 폴더";
-  fd.showModal(); fdLoad("");
+  if (a.dataset.acct) { askAcct(""); return; }
+  var acct = ""; try { acct = localStorage.getItem(GKEY) || ""; } catch (er) {}
+  if (!acct) { askAcct(a.getAttribute("href")); return; }
+  openDrive(a.getAttribute("href"), acct);
 }
 $("#mdMenu").addEventListener("click", function (e) { var a = e.target.closest("a"); if (!a) return; e.stopPropagation(); $("#mdMenu").hidden = true; goDrive(e, a); });
 /* 오늘 화면 MYBOX 아래 드라이브 버튼 (이달 서류 창의 드라이브 버튼과 같은 모양, 크게) */
