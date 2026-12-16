@@ -11,16 +11,20 @@ css.textContent = ".mdbtn{display:block;width:100%;margin-top:10px;min-height:42
 "#mdDlg h4{margin:14px 0 6px;font-size:15px}#mdDlg .mdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}" +
 "#mdDlg .mdc{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;color:#111;text-decoration:none;cursor:pointer;padding:0;text-align:left;font:inherit}" +
 "#mdDlg .mdc img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;display:block;background:#e9ecf2}#mdDlg .mdc span{display:block;padding:4px 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+"#mdDlg .dhead .mddrv{position:relative;margin-left:auto;margin-right:8px}#mdDlg .mdmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);min-width:190px;overflow:hidden}#mdDlg .mdmenu a{display:block;padding:12px 14px;color:#111;text-decoration:none;font-weight:700;font-size:15px;border-bottom:1px solid var(--line)}#mdDlg .mdmenu a:last-child{border-bottom:0}#mdDlg .mdmenu[hidden]{display:none}" +
 "#mdDlg .mdw{position:relative}#mdDlg .mddel{position:absolute;top:6px;right:6px;z-index:2;background:#d93025;color:#fff;border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}#mdDlg .mddel:disabled{opacity:.5}#mdDlg .mdmv{position:absolute;top:6px;left:6px;z-index:2;background:#1d2b4f;color:#fff;border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}#mvDlg{width:min(420px,92vw)}#mvDlg .mvl{display:grid;gap:8px}#mvDlg .mvl button{text-align:left;min-height:46px;font-weight:700}" +
 "#mdDlg .mdc .nopv{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:13px;color:#555;background:#eef0f4}";
 document.head.appendChild(css);
 
 var dlg = document.createElement("dialog");
 dlg.id = "mdDlg";
-dlg.innerHTML = '<div class="dhead"><h3 id="mdT">이달 서류</h3><button class="btn sm" id="mdClose" type="button">닫기</button></div>' +
+dlg.innerHTML = '<div class="dhead"><h3 id="mdT">이달 서류</h3><div class="mddrv"><button class="btn sm" id="mdDrive" type="button" aria-haspopup="true">📁 드라이브</button><div class="mdmenu" id="mdMenu" hidden><a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1FtvH4fIvOad4EjzwdYvOekAEtpumL7Wg">📄 소독증명서 폴더</a><a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1DbV0xv2OxDLEc1-azlNb5T8ZjtObXhQ-">📷 서비스리포트 폴더</a></div></div><button class="btn sm" id="mdClose" type="button">닫기</button></div>' +
 '<div class="dbody"><div class="mdnav"><button class="btn sm" id="mdPrev" type="button" aria-label="이전 달">‹</button><b id="mdYm"></b><button class="btn sm" id="mdNext" type="button" aria-label="다음 달">›</button></div><div id="mdBody"></div></div>';
 document.body.appendChild(dlg);
 $("#mdClose").addEventListener("click", function () { dlg.close(); });
+$("#mdDrive").addEventListener("click", function (e) { e.stopPropagation(); $("#mdMenu").hidden = !$("#mdMenu").hidden; });
+dlg.addEventListener("click", function (e) { if (!e.target.closest(".mddrv")) $("#mdMenu").hidden = true; });
+$("#mdMenu").addEventListener("click", function (e) { var a = e.target.closest("a"); if (!a) return; e.stopPropagation(); $("#mdMenu").hidden = true; });
 
 var cur = null, ym = "";
 function shift(m) { var p = ym.split("-"), d = new Date(+p[0], +p[1] - 1 + m, 1); ym = d.getFullYear() + "-" + I.pad(d.getMonth() + 1); load(); }
