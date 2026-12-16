@@ -11,6 +11,7 @@ css.textContent = ".mdbtn{display:block;width:100%;margin-top:10px;min-height:42
 "#mdDlg h4{margin:14px 0 6px;font-size:15px}#mdDlg .mdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}" +
 "#mdDlg .mdc{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;color:#111;text-decoration:none;cursor:pointer;padding:0;text-align:left;font:inherit}" +
 "#mdDlg .mdc img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;display:block;background:#e9ecf2}#mdDlg .mdc span{display:block;padding:4px 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+"#mdDlg .mdw{position:relative}#mdDlg .mddel{position:absolute;top:6px;right:6px;z-index:2;background:#d93025;color:#fff;border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}#mdDlg .mddel:disabled{opacity:.5}" +
 "#mdDlg .mdc .nopv{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:13px;color:#555;background:#eef0f4}";
 document.head.appendChild(css);
 
@@ -48,9 +49,24 @@ async function load() {
     box.innerHTML = '<h4>소독증명서 · 거래명세서 (' + cs.length + ')</h4>' +
       (cs.length ? '<div class="mdg">' + cs.map(function (f) { return '<button type="button" class="mdc" data-cert="' + esc(f.id) + '" data-n="' + esc(f.name) + '">' + (f.th ? '<img alt="" src="data:image/png;base64,' + f.th + '">' : '<div class="nopv">PDF</div>') + '<span>' + esc(f.name) + '</span></button>'; }).join("") + '</div>' : '<div class="mute small">이 달에 보낸 증명서가 없어요.</div>') +
       '<h4>서비스리포트 사진 (' + ph.length + ')</h4>' +
-      (ph.length ? '<div class="mdg">' + ph.map(function (f) { return '<a class="mdc" target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400"><span>' + esc(f.date || f.name) + '</span></a>'; }).join("") + '</div>' : '<div class="mute small">이 달에 올린 사진이 없어요.</div>');
+      (ph.length ? '<div class="mdg">' + ph.map(function (f) { return '<div class="mdw"><button type="button" class="mddel" data-pdel="' + esc(f.id) + '" data-dd="' + esc(f.date || "") + '" aria-label="사진 삭제">삭제</button><a class="mdc" target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400"><span>' + esc(f.date || f.name) + '</span></a></div>'; }).join("") + '</div>' : '<div class="mute small">이 달에 올린 사진이 없어요.</div>');
   } catch (e) { box.innerHTML = '<div class="mute small" style="color:var(--bad)">' + esc((e && e.msg) || "불러오지 못했어요.") + '</div>'; }
 }
+
+/* 서비스리포트 사진 삭제 (드라이브 휴지통) */
+$("#mdBody").addEventListener("click", async function (e) {
+  var b = e.target.closest("[data-pdel]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); if (b.disabled) return;
+  if (!confirm("이 서비스리포트 사진을 삭제할까요? (드라이브 휴지통으로 옮겨져요)")) return;
+  b.disabled = true; b.textContent = "삭제 중…";
+  try {
+    await api({ action: "delPhoto", id: b.dataset.pdel, store: cur.name });
+    var dd = b.dataset.dd, nm = cur.name;
+    try { var k = "insc_doneLocal", l = JSON.parse(localStorage.getItem(k) || "[]").filter(function (x) { return !(x[0] === "rep" && x[1] === dd && x[2] === nm); }); localStorage.setItem(k, JSON.stringify(l)); } catch (er) {}
+    I.toast && I.toast("사진을 삭제했어요");
+    load();
+  } catch (er) { b.disabled = false; b.textContent = "삭제"; I.toast && I.toast((er && er.msg) || "삭제하지 못했어요."); }
+}, true);
 
 /* 증명서 PDF 열기 */
 $("#mdBody").addEventListener("click", async function (e) {
