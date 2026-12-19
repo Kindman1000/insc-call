@@ -169,7 +169,16 @@ open(b.dataset.sms, inVisits ? I.evDate : ymd(new Date()), inVisits);
 });
 
 /* ── 방문 일정 화면: 다음 일정 매장에 방문연락 한꺼번에 ── */
-function nextWork(from) { var d = pd(from); do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6); return ymd(d); }
+/* 다음 방문 일정이 있는 날: 내일부터 차례로 보며 연차·일정 없는 날(주말 포함)은 건너뜀. 31일 안에 없으면 다음 평일 */
+function nextWork(from) {
+  var p = (I.people || []).find(function (x) { return x.key === I.person; }), d = pd(from);
+  if (p && I.dayEvents) for (var k = 0; k < 31; k++) {
+    d.setDate(d.getDate() + 1); var dt = ymd(d);
+    var has = I.dayEvents(p, dt).some(function (ev) { return I.splitPieces(ev.s).some(function (pc) { return !/연차/.test(pc); }); });
+    if (has) return dt;
+  }
+  d = pd(from); do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6); return ymd(d);
+}
 var bc2 = document.createElement("style");
 bc2.textContent = "#smsBDlg{width:min(640px,96vw)}#smsBDlg .dbody{display:grid;gap:12px}#smsBDlg textarea{min-height:130px;resize:vertical;line-height:1.5}.srow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}.srow b{font-size:15px}.srow .acts{margin-top:0}.srow select{width:auto}.sbns{display:grid;gap:4px}.sbn{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}.sbn input{width:20px;height:20px;margin:0;flex:none}.srow a.off{opacity:.45}.srow.done{background:#e6f4ea;border-color:#1a7f37;color:#111}.srow.done b{color:#111}.srow .sst{font-weight:700}.smsok{grid-column:2;font-size:13px;font-weight:700;color:#1a7f37}.srow .sst{font-size:13px;color:#1a7f37}.sbck{display:flex;gap:8px;align-items:center;cursor:pointer}.sbck input{width:22px;height:22px;margin:0;flex:none}.srow .sbfix{background:#fff!important;border-color:#d93025!important;color:#d93025!important}#sbAll{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}";
 document.head.appendChild(bc2);
