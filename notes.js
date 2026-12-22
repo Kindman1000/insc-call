@@ -1,38 +1,40 @@
-/* 인스케어 현장용: 특이사항 사진 — 서버·드라이브로 보내지 않고 이 폰의 앱(브라우저 저장소)에만 보관 */
+/* 인스케어 현장용: 특이사항 사진 — 드라이브 '매장 참고용' 폴더에 매장 이름으로 저장(비공개), 앱 서버를 거쳐 세 사람 모두 봄 */
 (function () {
 var I = window.INSC; if (!I) return;
 var $ = function (s) { return document.querySelector(s); };
 var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
-/* ── 저장소 (IndexedDB) ── */
-var dbP = null;
-function db() {
-  if (!dbP) dbP = new Promise(function (ok, no) {
-    var r = indexedDB.open("insc_notepics", 1);
-    r.onupgradeneeded = function () { r.result.createObjectStore("s", { keyPath: "sid" }); };
-    r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); };
-  });
-  return dbP;
+/* ── 서버(앱 스크립트) ── */
+async function api(body) {
+  var c = I.webCfg && I.webCfg();
+  if (!I.ONWEB || !c) throw { msg: "kindman1000.github.io 현장용 페이지에서 접속 코드를 넣은 뒤에 쓸 수 있어요." };
+  body.key = c.key;
+  var r = await fetch(c.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+  var j = await r.json().catch(function () { return { error: "bad" }; });
+  if (!j.ok) throw { msg: j.message || "사진을 불러오지 못했어요." };
+  return j;
 }
-var mem = {};
+var mem = {}, wait = {}, timer = null;
+function norm(l) { return (l || []).map(function (f) { return { id: f.id, d: "data:image/jpeg;base64," + f.d }; }); }
+function flush() {
+  timer = null; var ids = Object.keys(wait); if (!ids.length) return;
+  var cbs = wait; wait = {};
+  api({ action: "noteList", ids: ids }).then(function (j) {
+    ids.forEach(function (id) { mem[id] = norm((j.map || {})[id]); cbs[id].forEach(function (f) { f(mem[id]); }); });
+  }).catch(function () { ids.forEach(function (id) { cbs[id].forEach(function (f) { f([]); }); }); });
+}
 function get(sid) {
+  sid = String(sid);
   if (mem[sid]) return Promise.resolve(mem[sid]);
-  return db().then(function (d) { return new Promise(function (ok) {
-    var q = d.transaction("s").objectStore("s").get(String(sid));
-    q.onsuccess = function () { mem[sid] = (q.result && q.result.list) || []; ok(mem[sid]); }; q.onerror = function () { ok([]); };
-  }); }).catch(function () { return []; });
+  return new Promise(function (ok) { (wait[sid] = wait[sid] || []).push(ok); if (!timer) timer = setTimeout(flush, 60); });
 }
-function put(sid, list) {
-  mem[sid] = list;
-  return db().then(function (d) { return new Promise(function (ok, no) {
-    var t = d.transaction("s", "readwrite"); t.objectStore("s").put({ sid: String(sid), list: list });
-    t.oncomplete = ok; t.onerror = function () { no(t.error); };
-  }); });
-}
+function storeName(sid) { var s = I.byId[sid]; return (s && s.name) || "매장"; }
+async function add(sid, imgs) { var j = await api({ action: "noteAdd", id: sid, name: storeName(sid), imgs: imgs }); mem[sid] = norm((j.map || {})[sid]); return mem[sid]; }
+async function del(sid, fid) { var j = await api({ action: "noteDel", id: sid, fid: fid }); mem[sid] = norm((j.map || {})[sid]); return mem[sid]; }
 function shrink(file) {
   return new Promise(function (ok, no) {
     var img = new Image(), u = URL.createObjectURL(file);
-    img.onload = function () { var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1400 / Math.max(w, h)), cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.82)); };
+    img.onload = function () { var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1280 / Math.max(w, h)), cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.8).split(",")[1]); };
     img.onerror = function () { URL.revokeObjectURL(u); no(new Error("img")); };
     img.src = u;
   });
@@ -88,23 +90,25 @@ function mountEdit() {
   var sid = curSid(); if (!sid) return;
   var ta = f.querySelector('[data-i="6"]'); if (!ta) return;
   var box = document.createElement("div"); box.className = "npe"; box.dataset.sid = sid;
-  box.innerHTML = '<div class="small"><b>특이사항 사진</b> <span class="mute">· 이 폰의 앱에만 저장돼요</span></div><div class="pg"></div><label class="btn sm">📷 사진 추가<input type="file" accept="image/*" multiple></label>';
+  box.innerHTML = '<div class="small"><b>특이사항 사진</b> <span class="mute">· 드라이브 &#39;매장 참고용&#39;에 저장, 모두 볼 수 있어요</span></div><div class="pg"></div><label class="btn sm">📷 사진 추가<input type="file" accept="image/*" multiple></label>';
   (ta.closest("label") || ta).insertAdjacentElement("afterend", box);
   drawEdit(box, sid);
   box.querySelector("input[type=file]").addEventListener("change", async function () {
     var fs = [].slice.call(this.files || []); this.value = ""; if (!fs.length) return;
+    var lab = box.querySelector("label.btn"), old = lab.firstChild.textContent;
     try {
-      var l = (await get(sid)).slice();
-      for (var i = 0; i < fs.length; i++) l.push({ k: Date.now() + "_" + i, d: await shrink(fs[i]) });
-      await put(sid, l); drawEdit(box, sid); refresh(sid); I.toast && I.toast("사진 " + fs.length + "장 저장했어요");
-    } catch (er) { I.toast && I.toast("사진을 저장하지 못했어요. 폰 저장 공간을 확인해 주세요."); }
+      lab.firstChild.textContent = "올리는 중… ";
+      var imgs = []; for (var i = 0; i < fs.length; i++) imgs.push(await shrink(fs[i]));
+      await add(sid, imgs); drawEdit(box, sid); refresh(sid); I.toast && I.toast("사진 " + fs.length + "장 저장했어요 (드라이브 '매장 참고용')");
+    } catch (er) { I.toast && I.toast((er && er.msg) || "사진을 저장하지 못했어요."); }
+    lab.firstChild.textContent = old;
   });
   box.addEventListener("click", async function (e) {
     var b = e.target.closest("[data-npdel]"); if (!b) return;
-    var l = (await get(sid)).slice(); l.splice(+b.dataset.npdel, 1);
-    await put(sid, l); drawEdit(box, sid); refresh(sid);
+    var l = await get(sid), f = l[+b.dataset.npdel]; if (!f) return;
+    b.disabled = true;
+    try { await del(sid, f.id); drawEdit(box, sid); refresh(sid); } catch (er) { b.disabled = false; I.toast && I.toast((er && er.msg) || "지우지 못했어요."); }
   });
 }
 var ef = $("#eForm"); if (ef) new MutationObserver(mountEdit).observe(ef, { childList: true });
-if (navigator.storage && navigator.storage.persist) try { navigator.storage.persist(); } catch (e) {}
 })();
