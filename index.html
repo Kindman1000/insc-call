@@ -247,6 +247,8 @@ $("#logoImg").src=IMG.logo;$("#sheetLink").href=SHEET_URL;
 let DL=null;
 const ONWEB=/\.github\.io$/.test(location.hostname);
 const API_URL="https://script.google.com/macros/s/AKfycbw4lFvEvXBPtnl3t3b5Y0LNtOAqWPdgkk3IwtBqKOtKtN79W7oQZE-9GFNBOHvT0_x4/exec";
+/* 차량일지 엑셀을 구글 드라이브 '인스케어 차량일지/연도' 폴더에도 저장 (같은 이름은 새것으로 교체) */
+async function carToDrive(fn,blob){try{const c=webCfg&&webCfg();if(!ONWEB||!c)return null;const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(blob)});const r=await fetch(c.api,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:c.key,action:"saveCar",filename:fn,data:b64})});const j=await r.json();return j&&j.ok?j:null}catch(e){return null}}
 async function saveBlob(fn,blob){
   if(DL)return DL.save({filename:fn,data:blob});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();
@@ -489,7 +491,7 @@ $("#cXlsx").addEventListener("click",async()=>{
     rows.forEach((r,i)=>{const R=ws.getRow(11+i);[y,mo,r.day,prof.dept||"",prof.name||"",r.purpose,r.from||"자택","",r.from==="자택"?(prof.home||""):"","거래처","",r.toName,Number(r.km)||0,r.note||""].forEach((v,j)=>{const c=R.getCell(j+2);c.value=v;c.border=bd;if(j<3||j===12)c.alignment={horizontal:j===12?"right":"center"}})});
     const tr=ws.getRow(11+rows.length);tr.getCell(13).value="합계";tr.getCell(13).font={bold:true};tr.getCell(14).value={formula:`SUM(N11:N${10+Math.max(rows.length,1)})`};tr.getCell(14).font={bold:true};
     const buf=await wb.xlsx.writeBuffer(),fn=`${y}년 ${pad(mo)}월 차량운행일지_${prof.name||"이름"}(${prof.plate||"차량"}).xlsx`;
-    await saveBlob(fn,new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));$("#cMsg").textContent="저장했어요: "+fn;
+    const xb=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),up=carToDrive(fn,xb);await saveBlob(fn,xb);$("#cMsg").textContent="저장했어요: "+fn;up.then(j=>{$("#cMsg").textContent+=j?" · 구글 드라이브 '인스케어 차량일지' 폴더에도 저장했어요":" · 드라이브 저장은 실패했어요"});
   }catch(err){const c=err&&err.code;$("#cMsg").textContent=c==="declined"?"저장을 취소했어요.":c?noSave:"엑셀 파일을 만들지 못했어요."}
 });
 
