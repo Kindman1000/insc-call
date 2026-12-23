@@ -127,6 +127,32 @@ var sbtn = mk(""); sh.insertBefore(sbtn, $("#sClose"));
 var sync = function () { var d = sb.querySelector("[data-doc]"); sbtn.dataset.edit = d ? d.dataset.doc : ""; sbtn.hidden = !d; };
 sync(); new MutationObserver(sync).observe(sb, { childList: true });
 }
+/* 매장 탭에서 연 매장: 정보 지우기 (줄은 남기고 B~W칸을 비움 — ID·행 번호가 밀리지 않게, 지운 내용은 매장수정기록에 남음) */
+if (sb) {
+var delMk = function () {
+var v = $("#v-stores"), d = sb.querySelector("[data-doc]");
+if (!d || !v || v.hidden || sb.querySelector(".sdel")) return;
+var w = document.createElement("div"); w.className = "sdel"; w.style.cssText = "margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#e3e6ee);text-align:right";
+w.innerHTML = '<button type="button" class="btn sm" style="background:#fff;border-color:#d93025;color:#d93025">🗑 이 매장 정보 지우기</button><div class="small" style="margin-top:6px"></div>';
+sb.appendChild(w);
+var btn = w.querySelector("button"), m = w.querySelector("div"), id = d.dataset.doc;
+btn.addEventListener("click", async function () {
+var s = I.byId && I.byId[id], nm = s ? s.name : ($("#sDlgT") || {}).textContent || "";
+if (!confirm("'" + nm + "' 매장 정보를 지울까요?\n\n매장 탭과 방문 일정에서 사라지고, 다른 직원 화면에서도 지워져요.\n지운 내용은 구글 시트 '매장수정기록' 탭에 남아서 나중에 되살릴 수 있어요.")) return;
+var c = I.webCfg && I.webCfg(); if (!c || !c.api) { m.style.color = "var(--bad)"; m.textContent = "데이터 주소 설정이 없어요."; return; }
+btn.disabled = true; m.style.color = ""; m.textContent = "지우는 중…";
+try {
+var r = await fetch(c.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: c.key, action: "delStore", id: id, name: nm, sender: sender() }) });
+var j = await r.json();
+if (!j.ok) throw new Error(j.message || (j.error === "busy" ? "다른 사람이 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요." : "지우지 못했어요. 새로고침 후 다시 해 주세요."));
+var sd = $("#sDlg"); if (sd && sd.open) sd.close();
+I.toast && I.toast("'" + nm + "' 매장 정보를 지웠어요");
+if (I.refresh) I.refresh();
+} catch (er) { btn.disabled = false; m.style.color = "var(--bad)"; m.textContent = er.message || "지우지 못했어요."; }
+});
+};
+new MutationObserver(delMk).observe(sb, { childList: true });
+}
 /* 매장 정보 없음 카드: 기존 매장에 연결 (그 매장의 '다른 이름' 칸에 일정 표기를 덧붙임) */
 var ldlg = document.createElement("dialog"); ldlg.id = "lDlg";
 ldlg.innerHTML = '<div class="dhead"><h3 id="lT">기존 매장에 연결</h3><button class="btn sm" id="lClose" type="button">닫기</button></div>' +
