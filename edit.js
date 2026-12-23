@@ -28,6 +28,7 @@ var body = r.slice(1);
 return body.find(function (x) { return s.id && String(x[0] || "").trim() === s.id; }) ||
 body.find(function (x) { return String(x[1] || "").trim() === s.name; }) || null;
 }
+function nextCode(all) { var mx = 0; (all || []).slice(1).forEach(function (r) { var m = String(r[8] || "").trim().match(/^GSJ\D*(\d+)$/i); if (m) mx = Math.max(mx, +m[1]); }); return "GSJ" + String(mx + 1).padStart(3, "0"); }
 function close() { if (!busy) dlg.close(); }
 $("#eClose").addEventListener("click", close);
 $("#eCancel").addEventListener("click", close);
@@ -39,6 +40,8 @@ if (id && !s) return;
 var all = rows(), row = s ? rawRow(s) : [];
 if (!all || !row) { I.toast && I.toast("매장 정보를 아직 못 불러왔어요. 새로고침한 뒤 다시 눌러 주세요."); return; }
 var head = all[0] || [];
+/* 증명서 코드가 비어 있으면 지금까지 쓴 GSJ 번호 중 가장 큰 번호의 다음 번호를 자동으로 넣음 (겹치지 않게) */
+if (!String(row[8] == null ? "" : row[8]).trim() && !(pre && pre[8] != null)) { pre = Object.assign({}, pre || {}); pre[8] = nextCode(all); }
 cur = { s: s, row: row, add: !s };
 $("#eT").textContent = s ? s.name + " · 정보 수정" : "새 매장 추가";
 $("#eNote").textContent = s ? "고친 칸은 주황 테두리로 표시돼요. 저장하면 구글 시트에 바로 적히고, 같은 링크를 쓰는 모두에게 보여요." : "매장명은 꼭 넣어 주세요. 캘린더 일정에 적는 이름과 같게 쓰거나, 다르면 '다른 이름' 칸에 일정 표기를 적어 주세요. 저장하면 구글 시트 맨 아래에 추가돼요.";
