@@ -28,7 +28,9 @@ var body = r.slice(1);
 return body.find(function (x) { return s.id && String(x[0] || "").trim() === s.id; }) ||
 body.find(function (x) { return String(x[1] || "").trim() === s.name; }) || null;
 }
-function nextCode(all) { var mx = 0; (all || []).slice(1).forEach(function (r) { var m = String(r[8] || "").trim().match(/^GSJ\D*(\d+)$/i); if (m) mx = Math.max(mx, +m[1]); }); return "GSJ" + String(mx + 1).padStart(3, "0"); }
+/* 새 증명서 번호: GSJ336부터 지금 아무 매장도 안 쓰는 가장 작은 번호 (지운 매장 번호도 다시 씀) */
+var CODE_FROM = 336;
+function nextCode(all) { var used = {}; (all || []).slice(1).forEach(function (r) { if (!String(r[1] || "").trim()) return; var m = String(r[8] || "").trim().match(/^GSJ\D*(\d+)$/i); if (m) used[+m[1]] = 1; }); var n = CODE_FROM; while (used[n]) n++; return "GSJ" + String(n).padStart(3, "0"); }
 function close() { if (!busy) dlg.close(); }
 $("#eClose").addEventListener("click", close);
 $("#eCancel").addEventListener("click", close);
@@ -42,7 +44,7 @@ if (!all || !row) { I.toast && I.toast("매장 정보를 아직 못 불러왔어
 var head = all[0] || [];
 /* 증명서 코드가 비어 있으면 지금까지 쓴 GSJ 번호 중 가장 큰 번호의 다음 번호를 자동으로 넣음 (겹치지 않게) */
 if (!String(row[8] == null ? "" : row[8]).trim() && !(pre && pre[8] != null)) { pre = Object.assign({}, pre || {}); pre[8] = nextCode(all); }
-cur = { s: s, row: row, add: !s };
+cur = { s: s, row: row, add: !s, auto: pre && pre[8] != null && !String(row[8] == null ? "" : row[8]).trim() ? pre[8] : "" };
 $("#eT").textContent = s ? s.name + " · 정보 수정" : "새 매장 추가";
 $("#eNote").textContent = s ? "고친 칸은 주황 테두리로 표시돼요. 저장하면 구글 시트에 바로 적히고, 같은 링크를 쓰는 모두에게 보여요." : "매장명은 꼭 넣어 주세요. 캘린더 일정에 적는 이름과 같게 쓰거나, 다르면 '다른 이름' 칸에 일정 표기를 적어 주세요. 저장하면 구글 시트 맨 아래에 추가돼요.";
 $("#eForm").innerHTML = GROUPS.map(function (g) {
@@ -58,6 +60,8 @@ return h;
 }).join("");
 $("#eMsg").textContent = ""; $("#eMsg").style.color = "";
 dlg.showModal();
+/* 화면에 받아 둔 시트가 오래됐을 수 있어 서버에 최신 빈 번호를 물어봄 */
+if (cur.auto && I.ONWEB) { var cc = I.webCfg && I.webCfg(), me = cur; if (cc && cc.api) fetch(cc.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: cc.key, action: "nextCode" }) }).then(function (r) { return r.json(); }).then(function (j) { var el = $("#eForm [data-i=\"8\"]"); if (j && j.ok && j.code && cur === me && el && el.value === me.auto) { el.value = j.code; me.auto = j.code; } }).catch(function () {}); }
 }
 $("#eForm").addEventListener("input", function (e) {
 var t = e.target; if (!t.dataset || t.dataset.i == null || !cur) return;
@@ -81,7 +85,7 @@ if (!I.ONWEB || !c) { msg.style.color = "var(--bad)"; msg.textContent = "수정�
 busy = true; var btns = dlg.querySelectorAll("button,input,textarea"); [].forEach.call(btns, function (b) { b.disabled = true; });
 msg.style.color = ""; msg.textContent = "저장하는 중…";
 try {
-var res = await fetch(c.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(add ? { key: c.key, action: "addStore", values: vals, sender: sender() } : { key: c.key, action: "store", id: String(cur.row[0] || "").trim(), name: String(cur.row[1] || "").trim(), changes: changes, sender: sender() }) });
+var res = await fetch(c.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(add ? { key: c.key, action: "addStore", values: vals, autoCode: !!cur.auto && String(vals[8] || "") === cur.auto, sender: sender() } : { key: c.key, action: "store", id: String(cur.row[0] || "").trim(), name: String(cur.row[1] || "").trim(), changes: changes, sender: sender() }) });
 var j = await res.json().catch(function () { return { error: "bad" }; });
 if (j.error === "key") throw { msg: "접속 코드가 맞지 않아요." };
 if (j.error === "conflict") throw { msg: "그 사이에 다른 사람이 같은 칸을 고쳤어요 (" + (j.fields || []).join(", ") + "). 새로고침한 뒤 다시 고쳐 주세요." };
@@ -90,7 +94,7 @@ if (j.error === "row") throw { msg: "시트에서 이 매장을 찾지 못했어
 if (!j.ok) throw { msg: j.message || "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
 busy = false; [].forEach.call(btns, function (b) { b.disabled = false; });
 dlg.close();
-I.toast && I.toast(add ? "새 매장을 추가했어요" + (j.id ? " (" + j.id + ")" : "") + (j.codeFrom ? " · 증명서코드 " + j.codeFrom + "는 다른 매장이 먼저 써서 " + j.code + "로 바꿨어요" : "") : n + "칸을 저장했어요");
+I.toast && I.toast(add ? "새 매장을 추가했어요" + (j.id ? " (" + j.id + ")" : "") + (j.codeFrom ? " · 증명서코드는 " + j.code + "로 정했어요 (" + j.codeFrom + "는 그 사이 다른 매장이 썼어요)" : "") : n + "칸을 저장했어요");
 if (I.refresh) I.refresh();
 } catch (er) {
 busy = false; [].forEach.call(btns, function (b) { b.disabled = false; });
@@ -138,7 +142,7 @@ sb.appendChild(w);
 var btn = w.querySelector("button"), m = w.querySelector("div"), id = d.dataset.doc;
 btn.addEventListener("click", async function () {
 var s = I.byId && I.byId[id], nm = s ? s.name : ($("#sDlgT") || {}).textContent || "";
-if (!confirm("'" + nm + "' 매장 정보를 지울까요?\n\n매장 탭과 방문 일정에서 사라지고, 다른 직원 화면에서도 지워져요.\n지운 내용은 구글 시트 '매장수정기록' 탭에 남아서 나중에 되살릴 수 있어요.")) return;
+if (!confirm("'" + nm + "' 매장의 모든 정보를 지울까요?\n\n· 매장 정보·참고 사진이 지워지고, 다른 직원 화면에서도 사라져요.\n· 증명서 번호는 빈 번호가 되어 다음 새 매장에 다시 쓰여요.\n· 이미 보낸 소독증명서(드라이브)는 그대로 남아요.\n· 지운 글자 정보는 시트 '매장수정기록' 탭에 남아요.")) return;
 var c = I.webCfg && I.webCfg(); if (!c || !c.api) { m.style.color = "var(--bad)"; m.textContent = "데이터 주소 설정이 없어요."; return; }
 btn.disabled = true; m.style.color = ""; m.textContent = "지우는 중…";
 try {
