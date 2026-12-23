@@ -90,7 +90,7 @@ if (j.error === "row") throw { msg: "시트에서 이 매장을 찾지 못했어
 if (!j.ok) throw { msg: j.message || "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
 busy = false; [].forEach.call(btns, function (b) { b.disabled = false; });
 dlg.close();
-I.toast && I.toast(add ? "새 매장을 추가했어요" + (j.id ? " (" + j.id + ")" : "") : n + "칸을 저장했어요");
+I.toast && I.toast(add ? "새 매장을 추가했어요" + (j.id ? " (" + j.id + ")" : "") + (j.codeFrom ? " · 증명서코드 " + j.codeFrom + "는 다른 매장이 먼저 써서 " + j.code + "로 바꿨어요" : "") : n + "칸을 저장했어요");
 if (I.refresh) I.refresh();
 } catch (er) {
 busy = false; [].forEach.call(btns, function (b) { b.disabled = false; });
