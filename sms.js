@@ -170,9 +170,9 @@ open(b.dataset.sms, inVisits ? I.evDate : ymd(new Date()), inVisits);
 
 /* ── 방문 일정 화면: 다음 일정 매장에 방문연락 한꺼번에 ── */
 /* 다음 방문 일정이 있는 날: 내일부터 차례로 보며 연차·일정 없는 날(주말 포함)은 건너뜀. 31일 안에 없으면 다음 평일 */
-/* 방문 일정으로 치는 조각: 매장과 연결되면 무조건, 아니면 연차·휴일·공휴일 같은 쉬는 날 표기가 아닐 때만 */
+/* 방문 일정으로 치는 조각: 매장 정보와 연결되는 것만 (크리스마스·휴무·매장 정보 없는 일정은 건너뜀) */
 var OFF_RE = /연차|반차|휴가|휴무|휴일|공휴일|쉬는\s*날|크리스마스|성탄|신정|설날|설\s*연휴|구정|추석|명절|연휴|대체\s*휴|선거|현충일|광복절|개천절|한글날|삼일절|3\.1절|어린이날|석가|부처님|제헌절|생일|기념일/;
-function isVisit(pc) { var t = String(pc || "").trim(); if (!t) return false; if (I.matchPiece && I.matchPiece(t)) return true; return !OFF_RE.test(t); }
+function isVisit(pc) { var t = String(pc || "").trim(); if (!t || /연차/.test(t)) return false; if (I.matchPiece) return !!I.matchPiece(t); return !OFF_RE.test(t); }
 function nextWork(from) {
   var p = (I.people || []).find(function (x) { return x.key === I.person; }), d = pd(from);
   if (p && I.dayEvents) for (var k = 0; k < 31; k++) {
