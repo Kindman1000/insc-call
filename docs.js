@@ -172,7 +172,7 @@ var mvJob = null;
 function sameDay(date) {
   var out = [], seen = {}, p = (I.people || []).find(function (x) { return x.key === I.person; });
   var ps = p ? [p] : (I.people || []);
-  ps.forEach(function (pp) { I.dayEvents(pp, date).forEach(function (e) { I.splitPieces(e.s).forEach(function (piece) { var id = I.matchPiece(piece), s = id && I.byId[id]; if (s && !seen[id] && s.id !== cur.id) { seen[id] = 1; out.push(s); } }); }); });
+  ps.forEach(function (pp) { I.dayEvents(pp, date).forEach(function (e) { (I.docPieces ? I.docPieces(I.splitPieces(e.s)) : I.splitPieces(e.s)).forEach(function (piece) { var id = I.matchPiece(piece), s = id && I.byId[id]; if (s && !seen[id] && s.id !== cur.id) { seen[id] = 1; out.push(s); } }); }); });
   return out;
 }
 $("#mdBody").addEventListener("click", function (e) {
