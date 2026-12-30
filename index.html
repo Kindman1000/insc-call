@@ -271,9 +271,11 @@ function parseStores(rows){
   return out.sort((a,b)=>a.name.localeCompare(b.name,"ko"));
 }
 function buildKeys(){keys=[];for(const s of stores){const names=[s.name,...s.alias.split(","),s.cert.official];for(const n of names){if(!n)continue;for(const k of new Set([norm(n),norm(String(n).replace(/\(.*?\)/g,""))]))if(k.length>=2)keys.push([k,s.id])}}keys.sort((a,b)=>b[0].length-a[0].length)}
+function isNewTxt(p){return pieceNotes(p).some(x=>x.replace(/\s/g,"")==="신규")}
 function matchPiece(p){
   const n=norm(String(p).replace(/[(（].*?[)）]/g,""));if(n.length<2)return null;
   for(const [k,id] of keys)if(k===n)return id;
+  if(isNewTxt(p))return null;/* (신규) 일정은 이름이 똑같은 매장만 연결 — 비슷한 이름의 다른 매장 정보를 띄우지 않게 */
   for(const [k,id] of keys)if(n.includes(k)&&k.length>=3)return id;
   let best=null;for(const [k,id] of keys)if(k.includes(n)&&(!best||k.length<best[0].length))best=[k,id];
   return best?best[1]:null;
@@ -319,6 +321,7 @@ function renderVisits(){
   for(const e of evs){const tm=e.t?`<div class="mute small">${esc(e.t)}</div>`:"";
     
     for(const piece of splitPieces(e.s)){ if(isLeaveTxt(piece)){L.push(`<div class="visit leave"><div class="no"></div><div><h3>연차</h3></div></div>`);continue} if(isHolTxt(piece)){L.push(`<div class="visit leave"><div class="no"></div><div><h3>휴일 · ${esc(piece)}</h3></div></div>`);continue} n++;const id=matchPiece(piece),s=id&&byId[id];
+      if(!s&&isNewTxt(piece)){const nm=String(piece).replace(/[(（].*?[)）]/g,"").trim();A.push(`<div class="visit"><div class="no">${n}</div><div><h3>${esc(nm)}<span class="tag pn">신규</span></h3>${tm}<p class="mute small" style="margin:6px 0 0">신규 매장이에요. 사업자등록증으로 등록하면 연락처·주소 같은 정보가 여기에 채워져요.</p><div class="acts"><button type="button" class="btn sm fixadd" data-fixadd="${esc(nm)}">＋ 매장 등록</button></div></div></div>`);continue}
       if(!s){A.push(`<div class="visit"><div class="no">${n}</div><div><h3>${esc(piece)}<span class="tag g">매장 정보 없음</span></h3>${tm}<p class="mute small" style="margin:6px 0 0">구글 시트에 이 이름으로 매장을 추가하거나, 해당 매장의 "다른 이름" 칸에 "${esc(piece)}"를 적어 주세요.</p></div></div>`);continue} if(isSkip(id)){C.push(`<div class="visit skip"><div class="no">${n}</div><div><h3>${esc(s.name)}<span class="tag sk">생략</span><button type="button" class="btn sm" data-unskip="${esc(id)}">되돌리기</button></h3></div></div>`);continue}
       const pn=pieceNotes(piece),nd0=noDocs(piece,evDate),ro=nd0&&/\[리포트 매회\]/.test(s.notes||""),nd=nd0&&!ro,ds=!nd&&evDate<=ymd(new Date())?docState(s,evDate):null;if(ds&&ro)ds.mail=true;const todo=ds&&!(ds.mail&&ds.rep),done=ds&&ds.mail&&ds.rep;(done?B:A).push(`<div class="visit${todo?" todo":""}"><div class="no">${n}<button type="button" class="skipb" data-skip="${esc(id)}" aria-label="${esc(s.name)} 생략">생략</button></div><div><h3>${esc(s.name)}${pn.map(x=>`<span class="tag pn">${esc(x)}</span>`).join("")}</h3>${tm}${nd?`<div class="mute small" style="margin-top:4px">서류 작업 없음</div>`:""}${ro?`<div class="mute small" style="margin-top:4px">서비스리포트만 · 소독증명서는 마지막 회차에</div>`:""}${/\[계산서발행\]/.test(s.notes||"")?`<div class="billnote">🧾 계산서 발행 보고하세요</div>`:""}${todo?`<div class="tdo">${!ds.mail?`<span class="tag y">증명서 미발송</span><button type="button" class="btn sm tbtn" data-doc="${esc(id)}">✉ 증명서 보내기</button>`:""}${!ds.rep?`<span class="tag y">리포트 미등록</span><button type="button" class="btn sm tbtn" data-rep="${esc(id)}">📷 리포트 올리기</button>`:""}</div>`:""}${norm(piece)!==norm(s.name)?`<div class="mute small">일정 표기: ${esc(piece)}</div>`:""}${storeKV(s)}<div class="acts" data-sid="${esc(id)}">${telBtn(s.contact)}</div><div class="acts">${mapBtns(s)}</div></div></div>`)}
   }
